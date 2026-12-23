@@ -398,14 +398,25 @@
     font-size:10.5px; font-weight:600; color:#d8c391; background:rgba(0,0,0,.28);
     border:1px solid rgba(255,255,255,.08); border-radius:4px; padding:1px 6px;
   }
+  .ro-title-actions { display:flex; align-items:center; gap:6px; margin-left:auto; }
+  .ro-close-btn {
+    flex:none; width:22px; height:22px; padding:0; border-radius:4px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    border:1px solid #8a5b48; background:linear-gradient(180deg,#5a2a24,#2c1210);
+    color:#ffd9cf; font:700 12px/1 Consolas, Tahoma, sans-serif;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .ro-close-btn:hover { filter:brightness(1.25); border-color:#ffb199; color:#fff; }
+  .ro-close-btn:active { transform:translateY(1px); }
 
   /* debug chip (top-left) */
   #hud {
-    position:fixed; left:10px; top:10px; z-index:11;
+    position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:13;
     background:rgba(12,14,20,.72); border:1px solid rgba(138,116,70,.55); border-radius:8px;
-    padding:6px 10px; font-size:11.5px; line-height:1.5; max-width:420px; color:#cfd6e4;
+    padding:6px 30px 6px 10px; font-size:11.5px; line-height:1.5; max-width:420px; color:#cfd6e4;
     backdrop-filter:blur(3px);
   }
+  .hud-close { position:absolute; right:5px; top:5px; width:18px; height:18px; font-size:10px; }
   #hud-classic { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:baseline; }
   #hud-map { color:#f0d79a; font-weight:600; font-size:12px; }
   #hud-exp { color:#f3d27f; font-family:Consolas, monospace; font-size:11px; white-space:nowrap; }
@@ -480,8 +491,9 @@
   #chat-send:hover { filter:brightness(1.2); }
 
   /* hotbar (bottom-center, draggable) */
-  #hotbar { left:50%; bottom:12px; transform:translateX(-50%); padding:7px 8px 8px; touch-action:none; }
+  #hotbar { left:50%; bottom:12px; transform:translateX(-50%); padding:7px 28px 8px 8px; touch-action:none; }
   #hotbar.ui-dragging { cursor:grabbing; }
+  #hotbar .hotbar-close { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:18px; height:22px; font-size:10px; }
   #hotbar-slots { display:flex; gap:4px; }
   .hot-slot {
     position:relative; width:42px; height:42px; border-radius:5px; cursor:pointer;
@@ -506,8 +518,8 @@
   .hot-slot.bound .hot-glyph { margin-top:-5px; }
   .hot-slot.drop-hover { border-color:#ffd76a; box-shadow:0 0 0 2px rgba(255,215,106,.5), inset 0 0 10px rgba(255,215,106,.3); }
 
-  /* status window (bottom-right) */
-  #status-window { right:12px; bottom:98px; width:286px; }
+  /* status window (top-left) */
+  #status-window { left:12px; top:12px; right:auto; bottom:auto; width:286px; z-index:12; }
   .status-body { padding:9px 10px 8px; }
   .status-top { display:flex; align-items:center; gap:9px; margin-bottom:8px; }
   .status-portrait {
@@ -621,6 +633,18 @@
   .ro-mini-btn:hover { filter:brightness(1.2); }
   .ro-mini-btn.danger { color:#ffc2b8; border-color:#7a4a3a; background:linear-gradient(180deg,#3d241d,#21120e); }
 
+  /* left-side quick actions (reset position / exit game) */
+  #left-tools { position:fixed; left:12px; top:505px; z-index:13; display:flex; align-items:center; gap:6px; }
+  .left-tool-btn {
+    height:32px; padding:0 10px; display:flex; align-items:center; gap:5px; border-radius:6px;
+    border:1px solid #8a7446; background:linear-gradient(180deg,#3d2f1c,#1e1710); color:#f6e4b4;
+    font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap;
+    box-shadow:0 4px 12px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .left-tool-btn:hover { filter:brightness(1.18); border-color:#f2d58e; }
+  .left-tool-btn.danger { border-color:#8a4a3a; background:linear-gradient(180deg,#4b211a,#26100c); color:#ffd0c4; }
+  .left-tool-btn:active { transform:translateY(1px); }
+
   /* NPC dialog window */
   #npc-dialog { left:50%; bottom:110px; transform:translateX(-50%); width:440px; max-width:calc(100vw - 32px); z-index:20; }
   .npc-dialog-body { padding:10px 12px 8px; background:rgba(8,10,14,.6); max-height:56vh; overflow-y:auto; }
@@ -653,6 +677,12 @@
   }
   @media (max-height: 700px) {
     #chat-messages { height: 108px; }
+  }
+  @media (max-height: 745px) {
+    #chat-messages { height: 100px; }
+  }
+  @media (min-height: 746px) and (max-height: 790px) {
+    #chat-messages { height: 132px; }
   }
 
   #loading {
@@ -780,8 +810,9 @@
     /* Mobile: hide gameplay UI systems by default, keep main MENU button only */
     #bot-fab-bar { display:none !important; }
     #menu-fab { right:12px !important; left:auto !important; top:auto !important; bottom:calc(16px + env(safe-area-inset-bottom)) !important; width:64px; height:64px; z-index:60; display:flex !important; }
-    #hud { left:8px; top:calc(8px + env(safe-area-inset-top)); max-width:calc(100vw - 16px); padding:6px 8px; font-size:11px; }
+    #hud { left:8px; top:calc(8px + env(safe-area-inset-top)); transform:none; max-width:calc(100vw - 16px); padding:6px 28px 6px 8px; font-size:11px; }
     #hud details { display:none; }
+    #left-tools { left:8px; top:auto !important; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:9; }
     #minimap-window { right:8px; top:calc(8px + env(safe-area-inset-top)); width:132px; }
     #minimap-canvas { width:112px !important; height:112px !important; }
     .minimap-tools { padding:4px 6px 6px; gap:4px; }
@@ -1027,13 +1058,23 @@
       <div id="stats" class="muted">…</div>
       <div class="muted">คลิกเพื่อเดิน • ลากเพื่อหมุนกล้อง 3D • ล้อเมาส์เพื่อซูม • Enter เพื่อแชท</div>
     </details>
+    <button type="button" id="hud-close" class="ro-close-btn hud-close" title="ปิด HUD" aria-label="ปิด HUD">✕</button>
+  </div>
+
+  <!-- left-side quick actions -->
+  <div id="left-tools" aria-label="ปุ่มลัดด้านซ้าย">
+    <button type="button" id="btn-reset-layout" class="left-tool-btn" title="รีเซ็ตตำแหน่งหน้าต่างทั้งหมด">↺ รีเซ็ตตำแหน่ง</button>
+    <button type="button" id="btn-game-quit" class="left-tool-btn danger" title="ออกจากเกมส์ (กลับหน้า Login)">⏻ ออกจากเกมส์</button>
   </div>
 
   <!-- minimap window (top-right) -->
   <div id="minimap-window" class="ro-window">
     <div class="ro-title ro-drag-handle">
       <span id="minimap-name">map</span>
-      <span class="ro-title-badge">World</span>
+      <span class="ro-title-actions">
+        <span class="ro-title-badge">World</span>
+        <button type="button" id="minimap-close" class="ro-close-btn" title="ปิดแผนที่" aria-label="ปิดแผนที่">✕</button>
+      </span>
     </div>
     <div class="minimap-body">
       <canvas id="minimap-canvas" width="352" height="352"></canvas>
@@ -1049,7 +1090,10 @@
   <div id="npc-dialog" class="ro-window hidden">
     <div class="ro-title">
       <span id="npc-dialog-name">NPC</span>
-      <span class="ro-title-badge">NPC</span>
+      <span class="ro-title-actions">
+        <span class="ro-title-badge">NPC</span>
+        <button type="button" id="npc-dialog-x" class="ro-close-btn" title="ปิดบทสนทนา" aria-label="ปิดบทสนทนา">✕</button>
+      </span>
     </div>
     <div class="npc-dialog-body">
       <div id="npc-dialog-text"></div>
@@ -1072,6 +1116,7 @@
       <span class="chat-tab">All</span>
       <span class="chat-hint" id="chat-hint">Enter พิมพ์ / Esc ปิด</span>
       <button id="chat-toggle-mobile" class="mini-btn mobile-only" type="button" title="ย่อ/ขยายแชท" style="margin-left:auto;">▾</button>
+      <button type="button" id="chat-close" class="ro-close-btn" title="ปิดแชท" aria-label="ปิดแชท">✕</button>
     </div>
     <div id="chat-messages"></div>
     <div class="chat-input-row">
@@ -1084,13 +1129,17 @@
   <!-- hotbar (bottom-center) -->
   <div id="hotbar" class="ro-window">
     <div id="hotbar-slots"></div>
+    <button type="button" id="hotbar-close" class="ro-close-btn hotbar-close" title="ปิดแถบ Hotbar" aria-label="ปิดแถบ Hotbar">✕</button>
   </div>
 
   <!-- status window (bottom-right) -->
   <div id="status-window" class="ro-window">
     <div class="ro-title ro-drag-handle">
       <span>Basic Info</span>
-      <span class="ro-title-badge" id="status-job">Novice</span>
+      <span class="ro-title-actions">
+        <span class="ro-title-badge" id="status-job">Novice</span>
+        <button type="button" id="status-close" class="ro-close-btn" title="ปิด Basic Info" aria-label="ปิด Basic Info">✕</button>
+      </span>
     </div>
     <div class="status-body">
       <div class="status-top">
@@ -1176,7 +1225,10 @@
   <div id="inv-window" class="ro-window ui-off">
     <div class="ro-title ro-drag-handle">
       <span>Inventory &amp; Equipment</span>
-      <span class="ro-title-badge" id="inv-weight">Weight 0 / 0</span>
+      <span class="ro-title-actions">
+        <span class="ro-title-badge" id="inv-weight">Weight 0 / 0</span>
+        <button type="button" id="inv-close" class="ro-close-btn" title="ปิดกระเป๋า" aria-label="ปิดกระเป๋า">✕</button>
+      </span>
     </div>
     <div class="inv-body">
       <div class="equip-panel">
@@ -1201,8 +1253,10 @@
   <div id="storage-window" class="ro-window ui-off">
     <div class="ro-title ro-drag-handle">
       <span id="storage-title">Storage</span>
-      <span class="ro-title-badge" id="storage-count">Slots 0 / 100</span>
-      <button type="button" id="storage-close" class="inv-act-btn" title="ปิดคลัง (ส่ง CZ_CLOSE_STORE 0x00f7)">✕</button>
+      <span class="ro-title-actions">
+        <span class="ro-title-badge" id="storage-count">Slots 0 / 100</span>
+        <button type="button" id="storage-close" class="ro-close-btn" title="ปิดคลัง (ส่ง CZ_CLOSE_STORE 0x00f7)" aria-label="ปิดคลัง">✕</button>
+      </span>
     </div>
     <div class="inv-body">
       <div class="inv-panel">
@@ -1226,6 +1280,7 @@
       <span class="skills-title-badges">
         <span class="ro-title-badge" id="skills-point-badge" title="Skill Point คงเหลือ">SP 0</span>
         <span class="ro-title-badge" id="skills-count" title="จำนวนสกิล">0</span>
+        <button type="button" id="skills-close" class="ro-close-btn" title="ปิด Skills" aria-label="ปิด Skills">✕</button>
       </span>
     </div>
     <div class="skills-body">
@@ -1239,7 +1294,7 @@
   <div id="shop-window" class="ro-window ui-off">
     <div class="ro-title ro-drag-handle">
       <span id="shop-title">NPC Shop</span>
-      <button type="button" id="shop-close" class="inv-act-btn" title="ปิดร้านค้า">✕</button>
+      <button type="button" id="shop-close" class="ro-close-btn" title="ปิดร้านค้า" aria-label="ปิดร้านค้า">✕</button>
     </div>
     <div class="shop-wrap">
       <div id="shop-body" class="shop-content"></div>
@@ -1257,6 +1312,7 @@
     <div class="menu-popup-head">
       <span class="menu-popup-title">MENU</span>
       <span class="menu-popup-sub">เปิด/ปิดฟังก์ชั่น UI</span>
+      <button type="button" id="menu-popup-close" class="ro-close-btn" style="margin-left:auto;align-self:center;" title="ปิดเมนู" aria-label="ปิดเมนู">✕</button>
     </div>
     <div id="menu-grid" class="menu-grid"></div>
     <div class="menu-popup-foot">
@@ -1288,7 +1344,10 @@
   <div id="bot-window" class="ro-window ui-off">
     <div class="ro-title ro-drag-handle">
       <span>🤖 ล่าอัตโนมัติ (Auto Hunt / Bot)</span>
-      <span class="ro-title-badge" id="bot-title-status">ปิด</span>
+      <span class="ro-title-actions">
+        <span class="ro-title-badge" id="bot-title-status">ปิด</span>
+        <button type="button" id="bot-title-close" class="ro-close-btn" title="ปิดหน้าต่างบอท" aria-label="ปิดหน้าต่างบอท">✕</button>
+      </span>
     </div>
     <div class="bot-body">
       <div class="bot-tabs" id="bot-tabs">
@@ -1318,7 +1377,10 @@
   <div id="warp-picker" class="ro-window ui-off">
     <div class="ro-title ro-drag-handle">
       <span>🌀 เลือกเมือง / วาป</span>
-      <span class="ro-title-badge">ทุกเมือง • ไม่จำกัดเลเวล</span>
+      <span class="ro-title-actions">
+        <span class="ro-title-badge">ทุกเมือง • ไม่จำกัดเลเวล</span>
+        <button type="button" id="warp-title-close" class="ro-close-btn" title="ปิดหน้าต่างวาป" aria-label="ปิดหน้าต่างวาป">✕</button>
+      </span>
     </div>
     <div class="warp-body">
       <div class="warp-search-row">

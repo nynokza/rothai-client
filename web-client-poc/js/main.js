@@ -646,6 +646,7 @@
     document.querySelectorAll('.screen').forEach(el => {
       el.classList.toggle('active', el.id === 'screen-' + name);
     });
+    if (name === 'game') requestAnimationFrame(() => positionLeftTools());
   }
 
   function escapeHtml(s) {
@@ -1483,7 +1484,7 @@
 
   // ---------------------------------------------------------------- draggable UI windows (Basic Info / Map / Chat)
   const DRAG_POS_KEY = 'ro-poc-window-pos-v1';
-  const DRAGGABLE_WINDOW_IDS = ['minimap-window', 'status-window', 'chat-box', 'hotbar', 'inv-window', 'skills-window', 'storage-window', 'shop-window', 'bot-window'];
+  const DRAGGABLE_WINDOW_IDS = ['minimap-window', 'status-window', 'chat-box', 'hotbar', 'inv-window', 'skills-window', 'storage-window', 'shop-window', 'bot-window', 'warp-picker'];
 
   function loadWindowPositions() {
     try { return JSON.parse(localStorage.getItem(DRAG_POS_KEY) || '{}') || {}; }
@@ -1523,10 +1524,35 @@
     el.style.transform = '';
   }
 
+  // Left-side quick actions sit under the (top-left) Basic Info window on desktop.
+  function positionLeftTools() {
+    const tools = document.getElementById('left-tools');
+    const status = document.getElementById('status-window');
+    if (!tools) return;
+    if (isMobileUi()) { tools.style.left = ''; tools.style.top = ''; return; }
+    const gameEl = document.getElementById('screen-game');
+    const visible = !!(status && gameEl && gameEl.classList.contains('active') && !status.classList.contains('ui-off'));
+    let top = 12;
+    if (visible) {
+      const r = status.getBoundingClientRect();
+      if (r.height > 0) top = r.bottom + 6;
+    }
+    tools.style.left = '12px';
+    tools.style.top = Math.round(Math.min(top, window.innerHeight - 44)) + 'px';
+  }
+
+  function resetAllWindowPositions() {
+    for (const id of DRAGGABLE_WINDOW_IDS) {
+      const el = document.getElementById(id);
+      if (el) resetWindowPos(el);
+    }
+    positionLeftTools();
+  }
+
   function resetGameUiLayout() {
     // Called on every entry to the game screen: all windows go back to their CSS default
     // (spread-out) positions and all panels start visible again.
-    for (const id of DRAGGABLE_WINDOW_IDS) resetWindowPos(document.getElementById(id));
+    resetAllWindowPositions();
     const _dt = getDefaultUiToggles();
     for (const k of Object.keys(_dt)) uiToggles[k] = _dt[k];
     unreadChat = 0;
@@ -1577,6 +1603,7 @@
     };
     hotbarEl.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
+      if (e.target.closest('button')) return;
       drag = { startX: e.clientX, startY: e.clientY, rect: hotbarEl.getBoundingClientRect(), started: false };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
@@ -1635,6 +1662,7 @@
     if (uiToggles.skills) renderSkillsWindow();
     if (uiToggles.chat) unreadChat = 0;
     updateMenuBadges();
+    positionLeftTools();
   }
 
   function setMenuBadge(id, text, bg) {
@@ -1743,6 +1771,8 @@
     const popup = document.getElementById('menu-popup');
     if (fab && popup) {
       const closePopup = () => { popup.classList.add('hidden'); fab.classList.remove('open'); };
+      const popupCloseBtn = document.getElementById('menu-popup-close');
+      if (popupCloseBtn) popupCloseBtn.addEventListener('click', (e) => { e.stopPropagation(); closePopup(); });
       fab.addEventListener('click', (e) => {
         e.stopPropagation();
         const willOpen = popup.classList.contains('hidden');
@@ -1758,10 +1788,7 @@
       });
       const resetBtn = document.getElementById('menu-reset-layout');
       if (resetBtn) resetBtn.addEventListener('click', () => {
-        for (const id of DRAGGABLE_WINDOW_IDS) {
-          const el = document.getElementById(id);
-          if (el) resetWindowPos(el);
-        }
+        resetAllWindowPositions();
         addChatMessage('รีเซ็ตตำแหน่งหน้าต่าง UI เรียบร้อย', 'sys');
       });
       window.addEventListener('keydown', (e) => {
@@ -1807,12 +1834,14 @@
         win.classList.remove('ui-dragging');
         try { handle.releasePointerCapture(drag.pointerId); } catch (_) {}
         drag = null;
+        positionLeftTools();
       };
       handle.addEventListener('pointerup', finish);
       handle.addEventListener('pointercancel', finish);
       handle.addEventListener('dblclick', (e) => {
         if (e.target.closest('button, input, a, select')) return;
         resetWindowPos(win);
+        positionLeftTools();
       });
     });
     try { localStorage.removeItem(DRAG_POS_KEY); } catch (_) {}
@@ -1824,7 +1853,35 @@
           setWindowPos(el, r.left, r.top, false);
         }
       }
+      positionLeftTools();
     });
+  }
+
+  function initWindowCloseButtons() {
+    const bindClose = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+    };
+    bindClose('hud-close', () => setUiToggle('debug', false));
+    bindClose('status-close', () => setUiToggle('status', false));
+    bindClose('minimap-close', () => setUiToggle('map', false));
+    bindClose('chat-close', () => setUiToggle('chat', false));
+    bindClose('hotbar-close', () => setUiToggle('hotbar', false));
+    bindClose('inv-close', () => setUiToggle('inventory', false));
+    bindClose('skills-close', () => setUiToggle('skills', false));
+    bindClose('npc-dialog-x', () => npcDialogSendClose());
+    bindClose('bot-title-close', () => closeBotWindow());
+    bindClose('warp-title-close', () => closeWarpPicker());
+  }
+
+  function initLeftTools() {
+    const resetBtn = document.getElementById('btn-reset-layout');
+    if (resetBtn) resetBtn.addEventListener('click', () => {
+      resetAllWindowPositions();
+      addChatMessage('รีเซ็ตตำแหน่งหน้าต่าง UI เรียบร้อย', 'sys');
+    });
+    const quitBtn = document.getElementById('btn-game-quit');
+    if (quitBtn) quitBtn.addEventListener('click', () => logout());
   }
 
   function initGameUI() {
@@ -1832,6 +1889,8 @@
     uiInitialized = true;
     initMenuPopup();
     initDraggableWindows();
+    initWindowCloseButtons();
+    initLeftTools();
     initHotbarDrag();
     initStatusWindow();
     initInventoryWindow();
@@ -1842,6 +1901,7 @@
     buildHotbar();
     setMinimapZoom(minimapZoom);
     renderStatusWindow();
+    requestAnimationFrame(positionLeftTools);
 
     if (chatInputEl) {
       chatInputEl.addEventListener('keydown', (e) => {
