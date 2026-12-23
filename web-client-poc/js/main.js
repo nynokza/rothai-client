@@ -5585,10 +5585,41 @@
     if (netLogEl) netLogEl.textContent = netLines.join('\n');
   }
 
-  function resolveGatewayPort() {
-    let gwPort = new URLSearchParams(location.search).get('gw') || '8096';
-    if (!/^\d{2,5}$/.test(gwPort)) gwPort = '8096';
-    return gwPort;
+  // Gateway endpoint. Priority: ?gw=... > window.RO_CONFIG.gatewayUrl (js/config.js) > auto:
+  //   http  -> ws://<same host>:8096
+  //   https -> wss://<same host>/ws   (reverse proxy in front of gateway 127.0.0.1:8096)
+  // ?gw= accepts a port ("8097"), host[:port] ("192.168.1.20:8096") or full URL ("wss://ro.example.com/ws").
+  function gatewayBaseUrl() {
+    const q = (new URLSearchParams(location.search).get('gw') || '').trim();
+    const cfg = (window.RO_CONFIG && window.RO_CONFIG.gatewayUrl ? String(window.RO_CONFIG.gatewayUrl) : '').trim();
+    const raw = q || cfg;
+    const wsProto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    if (!raw) {
+      if (location.protocol === 'https:') return 'wss://' + location.host + '/ws';
+      return wsProto + location.hostname + ':8096';
+    }
+    if (/^wss?:\/\//i.test(raw)) return raw.replace(/\/+$/, '');
+    if (/^\d{2,5}$/.test(raw)) return wsProto + location.hostname + ':' + raw;
+    return wsProto + raw.replace(/^\/+/, '').replace(/\/+$/, '');
+  }
+
+  // Build a gateway URL for a real RO server phase. `endpoint` = server-advertised { host, port }
+  // (char-server from AC_ACCEPT_LOGIN, map-server from HC_NOTIFY_ZONESVR); when omitted the
+  // gateway bridges to its configured target host (default 43.254.133.235).
+  function gatewayWsUrl(server, endpoint) {
+    let url = gatewayBaseUrl() + '?server=' + encodeURIComponent(server);
+    if (endpoint && endpoint.host) url += '&host=' + encodeURIComponent(endpoint.host);
+    if (endpoint && endpoint.port) url += '&port=' + encodeURIComponent(endpoint.port);
+    return url;
+  }
+  // An IP advertised by the login/char server. Loopback / 0.0.0.0 is not reachable from another
+  // machine, so for those we only pass the port and let the gateway use its target host instead.
+  function advertisedEndpoint(ip, port) {
+    const p = Number(port) | 0;
+    if (!(p > 0 && p < 65536)) return null;
+    const h = String(ip || '').trim();
+    if (!h || h === '0.0.0.0' || h === 'localhost' || /^127\./.test(h)) return { port: p };
+    return { host: h, port: p };
   }
 
   let gateway = null;
@@ -5604,9 +5635,8 @@
     let binaryOk = false;
     let handshakeDone = false;
 
-    const gwPort = resolveGatewayPort();
     gateway = new ROGateway({
-      url: 'ws://' + (location.hostname || '127.0.0.1') + ':' + gwPort + '/?server=mock',
+      url: gatewayWsUrl('mock'),
       autoReconnect: true,
       reconnectDelay: 3000,
       pingIntervalMs: 5000,
@@ -5734,12 +5764,12 @@
     roSetStatus('กำลังเชื่อมต่อเซิร์ฟเวอร์ล็อกอิน…', 'connecting');
     if (roLoginBtn) roLoginBtn.disabled = true;
 
-    const port = resolveGatewayPort();
     const loginStream = new ROProtocol.ROPacketStream();
     let loginDone = false;
+    let loginTcpError = false;
 
     const loginGw = new ROGateway({
-      url: 'ws://' + (location.hostname || '127.0.0.1') + ':' + port + '/?server=login',
+      url: gatewayWsUrl('login'),
       autoReconnect: false,
     });
     roLoginGw = loginGw;
@@ -5772,7 +5802,8 @@
             (info.charServers.length
               ? info.charServers[0].ip + ':' + info.charServers[0].port + ' (' + info.charServers[0].name + ')'
               : '-'));
-          roSetStatus('เข้าสู่ระบบสำเร็จ กำลังเชื่อมต่อเซิร์ฟเวอร์ตัวละคร', 'connecting');
+          const cs = info.charServers && info.charServers.length ? info.charServers[0] : null;
+          roSetStatus('เข้าสู่ระบบสำเร็จ กำลังเชื่อมต่อเซิร์ฟเวอร์ตัวละคร' + (cs ? ' (' + cs.ip + ':' + cs.port + ')' : ''), 'connecting');
           loginGw.close();
           roLoginGw = null;
           startCharPhase(info, username);
@@ -5799,20 +5830,38 @@
     loginGw.on('message', (msg) => {
       if (msg && msg.type === 'gateway_event') {
         roLog('gateway: ' + msg.event + (msg.message ? ' — ' + msg.message : ''));
-        if (msg.event === 'tcp_error' && !loginDone) roSetStatus('เชื่อมต่อเกตเวย์ไม่สำเร็จ', 'offline');
+        if (msg.event === 'tcp_error' && !loginDone) {
+          loginDone = true;
+          loginTcpError = true;
+          clearROTimers();
+          roSetStatus('เชื่อมต่อเซิร์ฟเวอร์เกมไม่สำเร็จ' + (msg.host ? ' (' + msg.host + ':' + msg.port + ')' : ''), 'offline');
+          if (roLoginBtn) roLoginBtn.disabled = false;
+        }
       }
+    });
+
+    // Gateway itself unreachable (not running / wrong URL) — don't wait for the 10s timeout.
+    loginGw.on('close', () => {
+      if (loginDone || roLoginGw !== loginGw) return;
+      loginDone = true;
+      clearROTimers();
+      roLog('login WS closed before AC_ACCEPT_LOGIN');
+      if (!loginTcpError) roSetStatus('เชื่อมต่อ gateway ไม่สำเร็จ (' + gatewayBaseUrl() + ')', 'offline');
+      if (roLoginBtn) roLoginBtn.disabled = false;
     });
 
     loginGw.connect();
   }
 
   function startCharPhase(loginInfo, username) {
-    const port = resolveGatewayPort();
+    const cs0 = loginInfo.charServers && loginInfo.charServers.length ? loginInfo.charServers[0] : null;
+    const charEndpoint = cs0 ? advertisedEndpoint(cs0.ip, cs0.port) : null;
     const charGw = new ROGateway({
-      url: 'ws://' + (location.hostname || '127.0.0.1') + ':' + port + '/?server=char',
+      url: gatewayWsUrl('char', charEndpoint),
       autoReconnect: false,
     });
     roCharGw = charGw;
+    roLog('char-server endpoint: ' + (cs0 ? cs0.ip + ':' + cs0.port : '-') + ' → ' + charGw.url);
 
     const stream = new ROProtocol.ROPacketStream();
     let raw = new Uint8Array(0);
@@ -5827,6 +5876,7 @@
     let pendingChar = null;
     let creating = false;
     let createTimer = null;
+    let charTcpError = false;
 
     function clearCreateTimer() {
       if (createTimer) { clearTimeout(createTimer); createTimer = null; }
@@ -5907,12 +5957,24 @@
       roLog('HC_NOTIFY_ZONESVR ' + hex4(0x0ac5) + ' cid=' + zonesvr.cid + ' map=' + zonesvr.map + ' server=' + zonesvr.ip + ':' + zonesvr.port);
       roSetStatus('zonesvr OK · connecting map ' + zonesvr.map + '…', 'connecting');
 
+      const mapEndpoint = advertisedEndpoint(zonesvr.ip, zonesvr.port);
       const mapGw = new ROGateway({
-        url: 'ws://' + (location.hostname || '127.0.0.1') + ':' + port + '/?server=map',
+        url: gatewayWsUrl('map', mapEndpoint),
         autoReconnect: false,
       });
       roMapGw = mapGw;
+      roLog('map-server endpoint: ' + zonesvr.ip + ':' + zonesvr.port + ' → ' + mapGw.url);
       const mapStream = new ROProtocol.ROPacketStream();
+      let mapTcpError = false;
+
+      mapGw.on('close', () => {
+        if (mapTcpError || roMapGw !== mapGw || mapReady) return;
+        roLog('map WS closed before ZC_ACCEPT_ENTER2');
+        roSetStatus('เชื่อมต่อ gateway ไม่สำเร็จ (' + gatewayBaseUrl() + ')', 'offline');
+        if (roLoginBtn) roLoginBtn.disabled = false;
+        if (csStatusEl) { csStatusEl.textContent = 'เชื่อมต่อเซิร์ฟเวอร์แผนที่ไม่สำเร็จ'; csStatusEl.className = 'status offline'; }
+        if (btnEnterGame) btnEnterGame.disabled = false;
+      });
 
       mapGw.on('open', () => {
         roLog('map WS open → CZ_ENTER ' + hex4(0x0436) + ' (23B) cid=' + ch.gid);
@@ -6464,6 +6526,13 @@
       mapGw.on('message', (msg) => {
         if (msg && msg.type === 'gateway_event' && msg.event !== 'tcp_connected') {
           roLog('gateway(map): ' + msg.event + (msg.message ? ' — ' + msg.message : ''));
+          if (msg.event === 'tcp_error') {
+            mapTcpError = true;
+            roSetStatus('เชื่อมต่อเซิร์ฟเวอร์แผนที่ไม่สำเร็จ' + (msg.host ? ' (' + msg.host + ':' + msg.port + ')' : ''), 'offline');
+            if (roLoginBtn) roLoginBtn.disabled = false;
+            if (csStatusEl) { csStatusEl.textContent = 'เชื่อมต่อเซิร์ฟเวอร์แผนที่ไม่สำเร็จ'; csStatusEl.className = 'status offline'; }
+            if (btnEnterGame) btnEnterGame.disabled = false;
+          }
         }
       });
 
@@ -6570,7 +6639,22 @@
     charGw.on('message', (msg) => {
       if (msg && msg.type === 'gateway_event') {
         roLog('gateway: ' + msg.event + (msg.message ? ' — ' + msg.message : ''));
+        if (msg.event === 'tcp_error') {
+          charTcpError = true;
+          roSetStatus('เชื่อมต่อเซิร์ฟเวอร์ตัวละครไม่สำเร็จ' + (msg.host ? ' (' + msg.host + ':' + msg.port + ')' : ''), 'offline');
+          if (roLoginBtn) roLoginBtn.disabled = false;
+          if (csStatusEl) { csStatusEl.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ตัวละครไม่สำเร็จ'; csStatusEl.className = 'status offline'; }
+        }
       }
+    });
+
+    charGw.on('close', () => {
+      if (finished || charTcpError || roCharGw !== charGw) return;
+      roLog('char WS closed before HC_ACCEPT_ENTER');
+      roSetStatus('เชื่อมต่อ gateway ไม่สำเร็จ (' + gatewayBaseUrl() + ')', 'offline');
+      if (roLoginBtn) roLoginBtn.disabled = false;
+      if (csStatusEl) { csStatusEl.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ตัวละครไม่สำเร็จ'; csStatusEl.className = 'status offline'; }
+      if (btnEnterGame) btnEnterGame.disabled = false;
     });
 
     charGw.connect();

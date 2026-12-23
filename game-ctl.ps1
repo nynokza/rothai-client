@@ -17,6 +17,10 @@ $Laragon     = Join-Path $Root 'Ragnarok\Server\laragon.exe'
 $PublicHost  = '43.254.133.235'
 $WebPort     = 8095
 $GatewayPort = 8096
+# Gateway target/bind: defaults mirror the server deployment (rAthena on this machine, clients connect publicly).
+# Override on a dev machine that bridges to a remote game server:  $env:RO_TARGET_HOST='43.254.133.235'; $env:RO_GATEWAY_BIND='127.0.0.1'
+$GatewayTargetHost = if ($env:RO_TARGET_HOST) { $env:RO_TARGET_HOST } else { '127.0.0.1' }
+$GatewayBindHost   = if ($env:RO_GATEWAY_BIND) { $env:RO_GATEWAY_BIND } else { '0.0.0.0' }
 
 if (Test-Path (Join-Path $GatewayDir 'port.txt')) {
   try {
@@ -158,7 +162,8 @@ function Start-GameService($svc) {
         Start-Process -FilePath $Php -ArgumentList @('-S', ('0.0.0.0:' + $WebPort), '-t', $Web) -WorkingDirectory $Web -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err | Out-Null
       }
       'gateway' {
-        Start-Process -FilePath $Node -ArgumentList @('server.js') -WorkingDirectory $GatewayDir -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err | Out-Null
+        $gwArgs = @('server.js', '--host', $GatewayTargetHost, '--bind', $GatewayBindHost)
+        Start-Process -FilePath $Node -ArgumentList $gwArgs -WorkingDirectory $GatewayDir -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err | Out-Null
       }
     }
   } catch {
@@ -257,6 +262,7 @@ function Show-Status {
   Write-Host ''
   Write-Host ('  เปิดเล่นในเครื่องนี้ : http://127.0.0.1:' + $WebPort + '/') -ForegroundColor Cyan
   Write-Host ('  เปิดเล่นผ่านอินเทอร์เน็ต : http://' + $PublicHost + ':' + $WebPort + '/') -ForegroundColor Cyan
+  Write-Host ('  WebSocket gateway : ' + $GatewayBindHost + ':' + $GatewayPort + ' -> rAthena ' + $GatewayTargetHost + ' (6900/6121/5121)') -ForegroundColor DarkGray
   Write-Host ('  ไฟล์ log ของเซิร์ฟเวอร์ : ' + $LogDir) -ForegroundColor DarkGray
 }
 

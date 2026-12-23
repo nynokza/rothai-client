@@ -65,7 +65,9 @@ C:\RO\
 - ในเครื่อง: `http://127.0.0.1:8095/`
 - ผ่านอินเทอร์เน็ต: `http://<PUBLIC_IP>:8095/` (ต้อง forward TCP 8095 และ 8096 ที่ router/firewall)
 - สมัครสมาชิก: `http://<PUBLIC_IP>:8095/register.php`
-- WebSocket gateway ใช้ `location.hostname` ของหน้าเว็บ พอร์ตจาก `ws-gateway\port.txt` (ค่าเริ่มต้น 8096)
+- WebSocket gateway (client): ต่ออัตโนมัติจาก URL ของหน้าเว็บ — หน้า `http` ใช้ `ws://<host เดียวกัน>:8096`, หน้า `https` ใช้ `wss://<host>/ws` (reverse proxy → gateway) ; override ด้วย `?gw=8097` / `?gw=wss://domain/ws` / `?gw=host:port` หรือ `gatewayUrl` ใน `web-client-poc\js\config.js`
+- WebSocket gateway (server): `ws-gateway\server.js` — `--host <ip>` target rAthena (default `43.254.133.235`), `--bind <ip>` (default `127.0.0.1`; `0.0.0.0` = เปิดรับจากภายนอก), `--timeout-ms` (default 8000), `--allowed-hosts`, `--allowed-origins`, per-connection `?host=&port=` ; `start-gateway.bat [port] [target host] [bind host]`
+- `game-ctl.ps1` เริ่ม gateway ด้วย `--host 127.0.0.1 --bind 0.0.0.0` (rAthena อยู่เครื่องเดียวกัน + ให้ client ต่อจากภายนอกได้) — override ด้วย `RO_TARGET_HOST` / `RO_GATEWAY_BIND` (เช่น บนเครื่อง dev ที่ bridge ไปเซิร์ฟเวอร์เกม remote: `$env:RO_TARGET_HOST='43.254.133.235'; $env:RO_GATEWAY_BIND='127.0.0.1'`)
 
 ## ระบบเกมที่สำคัญ (ฝั่งไคลเอนต์)
 

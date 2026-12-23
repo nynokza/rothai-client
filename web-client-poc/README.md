@@ -728,3 +728,12 @@ web-client-poc/
 - เลือกมอนจากชื่ออย่างเดียว ไม่มีตัวกรองเลเวล/บอส/MVP; สกิล/บัฟใช้ cooldown คงที่และไม่ตรวจสถานะบัฟที่มีอยู่
 - บอททำงานฝั่ง client ล้วน: ปิดหน้าเว็บ/หลุดการเชื่อมต่อ = บอทหยุด, ค่าตั้งไม่บันทึกลง localStorage (รีโหลดแล้วกลับเป็นค่าเริ่มต้น), ไม่มีกัน Detect
 - พื้นที่ที่ต้องวาร์ป/คนละแผนที่ บอทจะเดินหาได้เฉพาะบริเวณที่เชื่อมถึงกันได้บน GAT ของแผนที่ปัจจุบัน
+
+
+## Gateway / Deploy (ผสาน Phase 13–14 กับ remote ล่าสุด)
+- Client หา gateway อัตโนมัติจาก URL ของหน้าเว็บ: `?gw=...` > `window.RO_CONFIG.gatewayUrl` (`js/config.js`) > auto (`http` → `ws://<host>:8096`, `https` → `wss://<host>/ws`); `?gw=` รับได้ทั้งพอร์ต, `host[:port]` และ URL เต็ม
+- `gatewayWsUrl()` + `advertisedEndpoint()` ส่ง IP/port ที่ char/map server โฆษณา (loopback/0.0.0.0 ตัด host ออก ให้ gateway ใช้ target host เอง) — ทำงานได้ทั้ง Emulator ในเครื่องและเซิร์ฟเวอร์เกม remote
+- `ws-gateway/server.js`: default target `43.254.133.235` (login 6900/char 6121/map 5121), bind `127.0.0.1`, timeout 8000ms; `--host/--bind/--timeout-ms/--login-port/--char-port/--map-port`, `--allowed-hosts`, `--allowed-origins`; `start-gateway.bat [port] [target host] [bind host]`
+- `game-ctl.ps1` เริ่ม gateway ด้วย `--host 127.0.0.1 --bind 0.0.0.0` (override `RO_TARGET_HOST`/`RO_GATEWAY_BIND`)
+- Error handling: `tcp_error` → `เชื่อมต่อเซิร์ฟเวอร์เกม/ตัวละคร/แผนที่ไม่สำเร็จ (host:port)`; gateway ไม่ทำงาน/URL ผิด → `เชื่อมต่อ gateway ไม่สำเร็จ (url)` ทันที (ไม่รอ timeout 10 วิ) และปลดล็อกปุ่ม/login ให้ลองใหม่
+- Deploy: ดู `deploy/README.md` (stage → upload → Caddy/Nginx + pull-from-main)
