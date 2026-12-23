@@ -1,0 +1,57 @@
+# =====================================================================
+# RO Web Game — allowlist .gitignore
+# By default everything in C:\RO is ignored; only source files below
+# are tracked. Large binaries/assets (web-client-poc/assets,
+# rathena-master, Ragnarok, tools/nodejs, backups, logs) stay local.
+# =====================================================================
+/*
+
+# --- root scripts & docs ---
+!/.gitignore
+!/README.md
+!/game-ctl.ps1
+!/start-game.bat
+!/stop-game.bat
+!/restart-game.bat
+!/status-game.bat
+
+# --- web client (source only) ---
+!/web-client-poc/
+/web-client-poc/*
+!/web-client-poc/index.html
+!/web-client-poc/register.php
+!/web-client-poc/README.md
+!/web-client-poc/start-server.bat
+!/web-client-poc/start-hidden.vbs
+!/web-client-poc/api/
+!/web-client-poc/js/
+!/web-client-poc/docs/
+!/web-client-poc/tools/
+!/web-client-poc/reference/
+
+# docs: keep text only (screenshots/PNGs are not committed)
+/web-client-poc/docs/*.png
+
+# backups / runtime artifacts anywhere
+*.bak
+*.bak-*
+*.log
+*.tmp
+*.swp
+Thumbs.db
+desktop.ini
+
+# --- websocket gateway (without node_modules / port.txt) ---
+!/ws-gateway/
+/ws-gateway/*
+!/ws-gateway/README.md
+!/ws-gateway/server.js
+!/ws-gateway/package.json
+!/ws-gateway/package-lock.json
+!/ws-gateway/start-gateway.bat
+
+# --- secrets / credentials (never commit) ---
+/.github-token
+/.env
+*.pem
+*.key

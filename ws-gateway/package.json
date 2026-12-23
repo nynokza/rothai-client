@@ -1,0 +1,14 @@
+{
+  "name": "ro-ws-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WebSocket <-> TCP gateway for RO Web Client POC (mock + rAthena bridge)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:mock": "node server.js --mock-only"
+  },
+  "dependencies": {
+    "ws": "^8.23.3"
+  }
+}

@@ -1,0 +1,360 @@
+﻿RO-THAI Web Client — รายการแผนที่ที่ยังไม่มี asset (ต้องทำ)
+==============================================================
+อัปเดตจาก warp graph ของ rAthena NPC scripts: 610 maps, เชื่อมต่อได้จากแผนที่ที่มีอยู่ = 315 maps
+แผนที่ที่มี asset แล้ว (97): aldebaran, arena_room, comodo, ein_fild03, ein_fild05, ein_fild06, ein_fild07, gef_fild00, gef_fild01, gef_fild02, gef_fild03, gef_fild09, gef_fild10, gef_fild11, gef_fild13, geffen, grademk, iz_ac01_b, iz_ac02_b, iz_int, iz_int01, iz_int02, iz_int03, iz_int04, izlude, izlude_b, izlude_in, lasa_fild01, lasa_fild02, lasagna, lhz_fild01, lhz_fild02, lhz_fild03, lighthalzen, mjolnir_03, mjolnir_04, mjolnir_05, mjolnir_06, mjolnir_07, mjolnir_08, mjolnir_09, mjolnir_10, mjolnir_11, mjolnir_12, moc_fild01, moc_fild02, moc_fild03, moc_fild07, moc_fild12, moc_fild13, moc_fild19, moc_fild20, morocc, niflheim, pay_fild01, pay_fild02, pay_fild04, pay_fild07, pay_fild08, payon, prontera, prt_cas, prt_church, prt_fild00, prt_fild01, prt_fild02, prt_fild03, prt_fild04, prt_fild05, prt_fild06, prt_fild07, prt_fild08, prt_fild08b, prt_fild09, prt_fild10, prt_fild11, prt_in, ra_fild04, ra_fild05, ra_fild06, ra_fild08, ra_fild10, ra_fild11, ra_fild12, rachel, s_atelier, umbala, ve_fild01, ve_fild02, ve_fild04, veins, yuno, yuno_fild02, yuno_fild03, yuno_fild04, yuno_fild06, yuno_fild07
+แผนที่ที่ยังขาด: 218 maps
+
+สรุปตามระยะการวาป (d = จำนวนครั้งที่วาปต่อจากแผนที่ที่มีอยู่):
+  d1=80  d2=60  d3=34  d4=18  d5=16  d6=4  d7=3  d8=1  d9=1  d10=1
+
+ลำดับที่แนะนำ:
+  1) d1 ทั้ง 14 แผนที่ (วาปตรงจากแผนที่ปัจจุบัน) — ปิดทางตันทันที
+  2) เมืองหลัก + field ติดกัน: morocc, geffen, payon, aldebaran, yuno, lighthalzen, rachel, veins, comodo, umbala, niflheim
+  3) field ต่อเนื่อง d2-d4 (moc_fild*, prt_fild*, gef_fild*, pay_fild*, mjolnir_*, lasa_fild*)
+  4) ดันเจี้ยน / ปราสาท WoE / ห้องภายใน (*_in*, *_cas*, *_dun*, gl_*) ทำทีหลังได้
+
+==============================================================
+ด่วน d1 — วาปตรงจากแผนที่ปัจจุบัน (14 maps)
+==============================================================
+  airplane     วาปมาจาก: airplane, einbroch, lighthalzen, yuno   (วาปออก 4)
+  airplane_01  วาปมาจาก: airplane_01, yuno   (วาปออก 8)
+  alde_alche   วาปมาจาก: alde_alche, aldebaran   (วาปออก 16)
+  aldeba_in    วาปมาจาก: aldeba_in, aldebaran   (วาปออก 24)
+  aru_gld      วาปมาจาก: arug_cas01, arug_cas02, arug_cas03, arug_cas04, arug_cas05, ve_fild02   (วาปออก 6)
+  beach_dun    วาปมาจาก: comodo   (วาปออก 1)
+  beach_dun2   วาปมาจาก: comodo, um_fild01   (วาปออก 2)
+  beach_dun3   วาปมาจาก: cmd_fild01, comodo   (วาปออก 2)
+  c_tower1     วาปมาจาก: alde_dun01, alde_dun03, aldebaran, c_tower2, c_tower3   (วาปออก 3)
+  cmd_in01     วาปมาจาก: comodo   (วาปออก 7)
+  cmd_in02     วาปมาจาก: cmd_in02, comodo   (วาปออก 12)
+  ein_fild01   วาปมาจาก: cave, ein_fild05   (วาปออก 3)
+  ein_fild04   วาปมาจาก: 1@swat, ein_fild03, ein_fild05, einbroch   (วาปออก 5)
+  ein_fild08   วาปมาจาก: ein_fild09, einbroch, lhz_fild03   (วาปออก 3)
+  ein_fild10   วาปมาจาก: ein_fild07, ein_fild09   (วาปออก 2)
+  gef_fild04   วาปมาจาก: gef_fild05, geffen, mjolnir_01, mjolnir_06   (วาปออก 4)
+  gef_fild07   วาปมาจาก: gef_fild05, gef_fild08, gef_fild13, geffen, himinn   (วาปออก 4)
+  gef_tower    วาปมาจาก: gef_dun00, gef_tower, geffen, job_wiz   (วาปออก 21)
+  geffen_in    วาปมาจาก: geffen, geffen_in   (วาปออก 25)
+  gefg_cas01   วาปมาจาก: gef_fild13, gefg_cas01   (วาปออก 16)
+  gefg_cas02   วาปมาจาก: gef_fild13, gefg_cas02   (วาปออก 17)
+  gefg_cas03   วาปมาจาก: gef_fild13, gefg_cas03   (วาปออก 35)
+  gefg_cas04   วาปมาจาก: gef_fild13, gefg_cas04   (วาปออก 15)
+  gefg_cas05   วาปมาจาก: gef_fild13, gefg_cas05   (วาปออก 18)
+  hu_fild01    วาปมาจาก: hu_fild02, tha_t01, yuno_fild06   (วาปออก 2)
+  hu_fild04    วาปมาจาก: hu_fild02, hu_fild05, yuno_fild02, yuno_fild06   (วาปออก 5)
+  in_orcs01    วาปมาจาก: gef_fild10, orcsdun01, orcsdun02   (วาปออก 7)
+  in_sphinx1   วาปมาจาก: in_sphinx2, moc_fild19   (วาปออก 2)
+  iz_ac01      วาปมาจาก: iz_ac02, izlude   (วาปออก 3)
+  job3_gen01   วาปมาจาก: job3_gen01, lighthalzen   (วาปออก 3)
+  job3_guil01  วาปมาจาก: job3_guil01, veins   (วาปออก 7)
+  jupe_cave    วาปมาจาก: juperos_01, yuno_fild07   (วาปออก 2)
+  kh_mansion   วาปมาจาก: kh_mansion, lighthalzen   (วาปออก 2)
+  lasa_dun01   วาปมาจาก: lasa_dun02, lasa_dun_q, lasa_fild02   (วาปออก 2)
+  lhz_airport  วาปมาจาก: lhz_airport, lighthalzen   (วาปออก 6)
+  lhz_in01     วาปมาจาก: lhz_dun01, lhz_in01, lhz_que01, lighthalzen   (วาปออก 21)
+  lhz_in02     วาปมาจาก: lhz_in02, lighthalzen   (วาปออก 34)
+  lhz_in03     วาปมาจาก: lhz_in03, lighthalzen   (วาปออก 15)
+  mag_dun01    วาปมาจาก: mag_dun02, yuno_fild03   (วาปออก 2)
+  mjolnir_02   วาปมาจาก: mjo_dun01, mjolnir_01, mjolnir_03, mjolnir_06   (วาปออก 4)
+  moc_fild11   วาปมาจาก: moc_fild12, moc_fild17   (วาปออก 3)
+  moc_fild18   วาปมาจาก: cmd_fild09, moc_fild12, moc_fild17   (วาปออก 3)
+  moc_ruins    วาปมาจาก: auction_01, job_thief1, moc_fild19, moc_pryd01, morocc   (วาปออก 3)
+  morocc_in    วาปมาจาก: morocc, morocc_in   (วาปออก 36)
+  nif_fild02   วาปมาจาก: nif_fild01, niflheim   (วาปออก 2)
+  nif_in       วาปมาจาก: nif_in, niflheim, que_sign01   (วาปออก 12)
+  pay_arche    วาปมาจาก: pay_dun00, payon, payon_in02   (วาปออก 5)
+  pay_fild03   วาปมาจาก: alberta, pay_fild02, pay_fild06, pay_fild07   (วาปออก 4)
+  pay_fild09   วาปมาจาก: pay_fild08, pay_fild10   (วาปออก 2)
+  pay_fild10   วาปมาจาก: in_hunter, pay_fild07, pay_fild09, pay_fild10   (วาปออก 3)
+  pay_gld      วาปมาจาก: gld2_pay, gld_dun01, gld_dun01_2, moc_fild02, payg_cas01, payg_cas02, payg_cas03, payg_cas04, payg_cas05, payon   (วาปออก 7)
+  payon_in01   วาปมาจาก: payon, payon_in01   (วาปออก 19)
+  payon_in03   วาปมาจาก: payon, payon_in03   (วาปออก 37)
+  prt_gld      วาปมาจาก: gld2_prt, gld_dun03, gld_dun03_2, prt_cas, prt_fild01, prtg_cas01, prtg_cas02, prtg_cas03, prtg_cas04, prtg_cas05, te_prt_gld   (วาปออก 10)
+  prt_maze01   วาปมาจาก: mjolnir_12, prt_fild01, prt_maze01, prt_maze02   (วาปออก 62)
+  prt_monk     วาปมาจาก: monk_in, monk_test, prt_fild03   (วาปออก 4)
+  que_god01    วาปมาจาก: que_god01, yuno   (วาปออก 6)
+  ra_fild01    วาปมาจาก: ice_dun01, ra_fild04   (วาปออก 2)
+  ra_fild03    วาปมาจาก: ra_fild04   (วาปออก 1)
+  ra_in01      วาปมาจาก: ra_in01, rachel   (วาปออก 47)
+  ra_temple    วาปมาจาก: ra_san05, ra_temin, rachel   (วาปออก 1)
+  sch_gld      วาปมาจาก: schg_cas01, schg_cas02, schg_cas03, schg_cas04, schg_cas05, yuno   (วาปออก 6)
+  te_alde_gld  วาปมาจาก: alde_gld, aldebaran, te_aldecas1, te_aldecas2, te_aldecas3, te_aldecas4, te_aldecas5, teg_dun02   (วาปออก 2)
+  um_fild04    วาปมาจาก: um_fild02, umbala   (วาปออก 2)
+  um_in        วาปมาจาก: um_in, umbala   (วาปออก 10)
+  ve_fild03    วาปมาจาก: thor_v01, ve_fild04   (วาปออก 2)
+  ve_fild06    วาปมาจาก: ve_fild04, veins   (วาปออก 2)
+  ve_fild07    วาปมาจาก: veins   (วาปออก 1)
+  ve_in        วาปมาจาก: ve_in, veins   (วาปออก 19)
+  ve_in02      วาปมาจาก: veins   (วาปออก 1)
+  y_airport    วาปมาจาก: y_airport, yuno   (วาปออก 5)
+  yggdrasil01  วาปมาจาก: umbala, yggdrasil01   (วาปออก 3)
+  yuno_fild01  วาปมาจาก: aldebaran, yuno_fild09, yuno_fild12   (วาปออก 4)
+  yuno_fild08  วาปมาจาก: kh_dun01, kh_school, yuno_fild02, yuno_fild07, yuno_fild09, yuno_fild12   (วาปออก 6)
+  yuno_fild11  วาปมาจาก: ein_fild07, yuno_fild07, yuno_fild12   (วาปออก 4)
+  yuno_in01    วาปมาจาก: prt_in, yuno, yuno_in01   (วาปออก 10)
+  yuno_in02    วาปมาจาก: yuno, yuno_in05   (วาปออก 2)
+  yuno_in03    วาปมาจาก: job_sage, yuno, yuno_in03   (วาปออก 25)
+  yuno_in04    วาปมาจาก: yuno, yuno_in04   (วาปออก 15)
+  yuno_pre     วาปมาจาก: yuno, yuno_pre   (วาปออก 11)
+
+==============================================================
+รายการทั้งหมด แบ่งตามโซน (d = ระยะวาปจากแผนที่ที่มีอยู่)
+==============================================================
+
+[Izlude & nearby]  (2 maps)
+--------------------------------------------------------------
+    1. iz_ac01        d1  <- iz_ac02, izlude
+    2. iz_ac02        d2  <- iz_ac01, iz_ac02
+
+[Prontera & nearby]  (5 maps)
+--------------------------------------------------------------
+    3. prt_gld        d1  <- gld2_prt, gld_dun03, gld_dun03_2, prt_cas, prt_fild01, prtg_cas01, prtg_cas02, prtg_cas03, prtg_cas04, prtg_cas05, te_prt_gld
+    4. prt_maze01     d1  <- mjolnir_12, prt_fild01, prt_maze01, prt_maze02
+    5. prt_monk       d1  <- monk_in, monk_test, prt_fild03
+    6. prt_maze02     d2  <- prt_maze01, prt_maze03
+    7. prt_maze03     d3  <- prt_maze02, prt_maze03
+
+[Lasagna (Doram)]  (3 maps)
+--------------------------------------------------------------
+    8. lasa_dun01     d1  <- lasa_dun02, lasa_dun_q, lasa_fild02
+    9. lasa_dun02     d2  <- lasa_dun01, lasa_dun03
+   10. lasa_dun03     d3  <- lasa_dun02
+
+[Morocc / Sograt & Mjolnir]  (23 maps)
+--------------------------------------------------------------
+   11. in_sphinx1     d1  <- in_sphinx2, moc_fild19
+   12. mjolnir_02     d1  <- mjo_dun01, mjolnir_01, mjolnir_03, mjolnir_06
+   13. moc_fild11     d1  <- moc_fild12, moc_fild17
+   14. moc_fild18     d1  <- cmd_fild09, moc_fild12, moc_fild17
+   15. moc_ruins      d1  <- auction_01, job_thief1, moc_fild19, moc_pryd01, morocc
+   16. morocc_in      d1  <- morocc, morocc_in
+   17. in_sphinx2     d2  <- in_sphinx1, in_sphinx3
+   18. mjo_dun01      d2  <- mjo_dun02, mjolnir_02
+   19. mjolnir_01     d2  <- gef_fild04, mjolnir_02
+   20. moc_fild17     d2  <- moc_fild11, moc_fild16, moc_fild18
+   21. moc_pryd01     d2  <- moc_pryd02, moc_prydb1, moc_ruins
+   22. in_sphinx3     d3  <- in_sphinx2, in_sphinx3, in_sphinx4
+   23. mjo_dun02      d3  <- mjo_dun01, mjo_dun03
+   24. moc_fild16     d3  <- in_moc_16, moc_fild17
+   25. moc_pryd02     d3  <- moc_pryd01, moc_pryd03
+   26. moc_prydb1     d3  <- moc_pryd01, moc_pryd05, moc_prydb1
+   27. in_sphinx4     d4  <- in_sphinx3, in_sphinx5
+   28. mjo_dun03      d4  <- mjo_dun02
+   29. moc_pryd03     d4  <- moc_pryd02, moc_pryd04
+   30. moc_pryd05     d4  <- moc_pryd06, moc_prydb1
+   31. in_sphinx5     d5  <- in_sphinx4, in_sphinx5
+   32. moc_pryd04     d5  <- moc_pryd03
+   33. moc_pryd06     d5  <- moc_pryd05
+
+[Geffen / Glast Heim]  (32 maps)
+--------------------------------------------------------------
+   34. gef_fild04     d1  <- gef_fild05, geffen, mjolnir_01, mjolnir_06
+   35. gef_fild07     d1  <- gef_fild05, gef_fild08, gef_fild13, geffen, himinn
+   36. gef_tower      d1  <- gef_dun00, gef_tower, geffen, job_wiz
+   37. geffen_in      d1  <- geffen, geffen_in
+   38. gefg_cas01     d1  <- gef_fild13, gefg_cas01
+   39. gefg_cas02     d1  <- gef_fild13, gefg_cas02
+   40. gefg_cas03     d1  <- gef_fild13, gefg_cas03
+   41. gefg_cas04     d1  <- gef_fild13, gefg_cas04
+   42. gefg_cas05     d1  <- gef_fild13, gefg_cas05
+   43. gef_dun00      d2  <- gef_dun01, gef_tower
+   44. gef_fild05     d2  <- gef_fild04, gef_fild06, gef_fild07
+   45. gef_fild08     d2  <- gef_fild06, gef_fild07
+   46. gef_dun01      d3  <- gef_dun00, gef_dun02
+   47. gef_fild06     d3  <- gef_fild05, gef_fild08, glast_01
+   48. gef_dun02      d4  <- gef_dun01, gef_dun03
+   49. glast_01       d4  <- gef_fild06, gl_cas01, gl_cas02, gl_church, gl_in01, gl_knt01, gl_step
+   50. gl_cas01       d5  <- gl_cas01, gl_cas02, glast_01
+   51. gl_cas02       d5  <- gl_cas01, glast_01
+   52. gl_church      d5  <- gl_chyard, glast_01
+   53. gl_in01        d5  <- glast_01
+   54. gl_knt01       d5  <- gl_knt01, gl_knt02, gl_sew02, glast_01
+   55. gl_step        d5  <- gl_sew02, glast_01
+   56. gl_chyard      d6  <- gl_church, gl_sew02
+   57. gl_knt02       d6  <- gl_knt01
+   58. gl_prison      d6  <- gl_cas01, gl_prison1
+   59. gl_sew02       d6  <- gl_chyard, gl_knt01, gl_sew01, gl_sew03, gl_step
+   60. gl_prison1     d7  <- gl_prison, gl_sew01, gl_sew02
+   61. gl_sew01       d7  <- gl_prison1, gl_sew02
+   62. gl_sew03       d7  <- gl_sew02, gl_sew04
+   63. gl_sew04       d8  <- gl_dun01, gl_sew03
+   64. gl_dun01       d9  <- gl_dun02, gl_sew04
+   65. gl_dun02       d10 <- gl_dun01
+
+[Payon & nearby]  (18 maps)
+--------------------------------------------------------------
+   66. pay_arche      d1  <- pay_dun00, payon, payon_in02
+   67. pay_fild03     d1  <- alberta, pay_fild02, pay_fild06, pay_fild07
+   68. pay_fild09     d1  <- pay_fild08, pay_fild10
+   69. pay_fild10     d1  <- in_hunter, pay_fild07, pay_fild09, pay_fild10
+   70. pay_gld        d1  <- gld2_pay, gld_dun01, gld_dun01_2, moc_fild02, payg_cas01, payg_cas02, payg_cas03, payg_cas04, payg_cas05, payon
+   71. payon_in01     d1  <- payon, payon_in01
+   72. payon_in03     d1  <- payon, payon_in03
+   73. pay_dun00      d2  <- pay_arche, pay_dun01
+   74. pay_fild06     d2  <- pay_fild03
+   75. payg_cas01     d2  <- pay_gld, payg_cas01
+   76. payg_cas02     d2  <- pay_gld, payg_cas02
+   77. payg_cas03     d2  <- pay_gld, payg_cas03
+   78. payg_cas04     d2  <- pay_gld, payg_cas04
+   79. payg_cas05     d2  <- pay_gld, payg_cas05
+   80. payon_in02     d2  <- pay_arche, payon_in02
+   81. pay_dun01      d3  <- pay_dun00, pay_dun02
+   82. pay_dun02      d4  <- pay_dun01, pay_dun03
+   83. pay_dun03      d5  <- pay_dun02, pay_dun04
+
+[Aldebaran & Clock Tower]  (14 maps)
+--------------------------------------------------------------
+   84. alde_alche     d1  <- alde_alche, aldebaran
+   85. aldeba_in      d1  <- aldeba_in, aldebaran
+   86. c_tower1       d1  <- alde_dun01, alde_dun03, aldebaran, c_tower2, c_tower3
+   87. alde_dun01     d2  <- alde_dun02, c_tower1, c_tower3, c_tower4
+   88. alde_gld       d2  <- aldeg_cas01, aldeg_cas02, aldeg_cas03, aldeg_cas04, aldeg_cas05, gld2_ald, gld_dun02, gld_dun02_2, te_alde_gld, turbo_room
+   89. c_tower2       d2  <- alde_dun01, alde_dun03, alde_dun04, c_tower1, c_tower3, c_tower4
+   90. alde_dun02     d3  <- alde_dun01, alde_dun03, alde_dun04, c_tower3
+   91. alde_dun03     d3  <- alde_dun02, alde_dun04, c_tower2, c_tower3, c_tower4
+   92. aldeg_cas01    d3  <- alde_gld, aldeg_cas01
+   93. aldeg_cas02    d3  <- alde_gld, aldeg_cas02
+   94. aldeg_cas03    d3  <- alde_gld, aldeg_cas03
+   95. aldeg_cas04    d3  <- alde_gld, aldeg_cas04
+   96. aldeg_cas05    d3  <- alde_gld, aldeg_cas05
+   97. c_tower3       d3  <- alde_dun02, alde_dun03, alde_dun04, c_tower2, c_tower4
+
+[Schwaltzvalt (Yuno / Lighthalzen / Einbroch / Hugel)]  (45 maps)
+--------------------------------------------------------------
+   98. ein_fild01     d1  <- cave, ein_fild05
+   99. ein_fild04     d1  <- 1@swat, ein_fild03, ein_fild05, einbroch
+  100. ein_fild08     d1  <- ein_fild09, einbroch, lhz_fild03
+  101. ein_fild10     d1  <- ein_fild07, ein_fild09
+  102. hu_fild01      d1  <- hu_fild02, tha_t01, yuno_fild06
+  103. hu_fild04      d1  <- hu_fild02, hu_fild05, yuno_fild02, yuno_fild06
+  104. jupe_cave      d1  <- juperos_01, yuno_fild07
+  105. kh_mansion     d1  <- kh_mansion, lighthalzen
+  106. lhz_airport    d1  <- lhz_airport, lighthalzen
+  107. lhz_in01       d1  <- lhz_dun01, lhz_in01, lhz_que01, lighthalzen
+  108. lhz_in02       d1  <- lhz_in02, lighthalzen
+  109. lhz_in03       d1  <- lhz_in03, lighthalzen
+  110. mag_dun01      d1  <- mag_dun02, yuno_fild03
+  111. sch_gld        d1  <- schg_cas01, schg_cas02, schg_cas03, schg_cas04, schg_cas05, yuno
+  112. y_airport      d1  <- y_airport, yuno
+  113. yuno_fild01    d1  <- aldebaran, yuno_fild09, yuno_fild12
+  114. yuno_fild08    d1  <- kh_dun01, kh_school, yuno_fild02, yuno_fild07, yuno_fild09, yuno_fild12
+  115. yuno_fild11    d1  <- ein_fild07, yuno_fild07, yuno_fild12
+  116. yuno_in01      d1  <- prt_in, yuno, yuno_in01
+  117. yuno_in02      d1  <- yuno, yuno_in05
+  118. yuno_in03      d1  <- job_sage, yuno, yuno_in03
+  119. yuno_in04      d1  <- yuno, yuno_in04
+  120. yuno_pre       d1  <- yuno, yuno_pre
+  121. ein_fild09     d2  <- ein_fild08, ein_fild10, einbech
+  122. einbroch       d2  <- airport, ein_fild04, ein_fild08, ein_in01, einbroch, job_gun, pub_cat, que_ng
+  123. hu_fild02      d2  <- hu_fild01, hu_fild04
+  124. hu_fild05      d2  <- abyss_01, hu_fild04, hu_fild06
+  125. juperos_01     d2  <- jupe_cave
+  126. mag_dun02      d2  <- mag_dun01
+  127. schg_cas01     d2  <- que_qsch01, sch_gld, schg_cas01
+  128. schg_cas02     d2  <- que_qsch02, sch_gld, schg_cas02
+  129. schg_cas03     d2  <- que_qsch03, sch_gld, schg_cas03
+  130. schg_cas04     d2  <- que_qsch04, sch_gld, schg_cas04
+  131. schg_cas05     d2  <- que_qsch05, sch_gld, schg_cas05
+  132. yuno_fild09    d2  <- que_dan02, yuno_fild01, yuno_fild08
+  133. yuno_fild12    d2  <- yuno_fild01, yuno_fild08, yuno_fild11
+  134. yuno_in05      d2  <- yuno_in02, yuno_in05
+  135. airport        d3  <- airport, einbroch
+  136. ein_in01       d3  <- ein_in01, einbech, einbroch
+  137. einbech        d3  <- ein_dun01, ein_fild09, ein_in01
+  138. hu_fild06      d3  <- hu_fild05, hugel
+  139. ein_dun01      d4  <- ein_dun02, einbech
+  140. hugel          d4  <- hu_fild06, hu_in01, que_bingo
+  141. ein_dun02      d5  <- ein_dun01, ein_dun02
+  142. hu_in01        d5  <- hu_in01, hugel
+
+[Arunafeltz (Rachel / Veins)]  (21 maps)
+--------------------------------------------------------------
+  143. aru_gld        d1  <- arug_cas01, arug_cas02, arug_cas03, arug_cas04, arug_cas05, ve_fild02
+  144. ra_fild01      d1  <- ice_dun01, ra_fild04
+  145. ra_fild03      d1  <- ra_fild04
+  146. ra_in01        d1  <- ra_in01, rachel
+  147. ra_temple      d1  <- ra_san05, ra_temin, rachel
+  148. ve_fild03      d1  <- thor_v01, ve_fild04
+  149. ve_fild06      d1  <- ve_fild04, veins
+  150. ve_fild07      d1  <- veins
+  151. ve_in          d1  <- ve_in, veins
+  152. ve_in02        d1  <- veins
+  153. arug_cas01     d2  <- aru_gld, arug_cas01, que_qaru01
+  154. arug_cas02     d2  <- aru_gld, arug_cas02, que_qaru02
+  155. arug_cas03     d2  <- aru_gld, arug_cas03, que_qaru03
+  156. arug_cas04     d2  <- aru_gld, arug_cas04, que_qaru04
+  157. arug_cas05     d2  <- aru_gld, arug_cas05, que_qaru05
+  158. ice_dun01      d2  <- ice_dun02, ra_fild01
+  159. thor_v01       d2  <- thor_v02, ve_fild03
+  160. ice_dun02      d3  <- ice_dun01, ice_dun03
+  161. thor_v02       d3  <- thor_v01, thor_v03
+  162. ice_dun03      d4  <- ice_dun02, ice_dun04
+  163. thor_v03       d4  <- thor_v02
+
+[Comodo / Umbala / Niflheim / Amatsu]  (26 maps)
+--------------------------------------------------------------
+  164. beach_dun      d1  <- comodo
+  165. beach_dun2     d1  <- comodo, um_fild01
+  166. beach_dun3     d1  <- cmd_fild01, comodo
+  167. cmd_in01       d1  <- comodo
+  168. cmd_in02       d1  <- cmd_in02, comodo
+  169. nif_fild02     d1  <- nif_fild01, niflheim
+  170. nif_in         d1  <- nif_in, niflheim, que_sign01
+  171. um_fild04      d1  <- um_fild02, umbala
+  172. um_in          d1  <- um_in, umbala
+  173. yggdrasil01    d1  <- umbala, yggdrasil01
+  174. cmd_fild01     d2  <- beach_dun3, cmd_fild02, cmd_fild03, um_fild03
+  175. cmd_fild09     d2  <- cmd_fild07, cmd_fild08, in_rogue, moc_fild18
+  176. nif_fild01     d2  <- nif_fild02, yggdrasil01
+  177. um_fild01      d2  <- beach_dun2, um_fild02
+  178. um_fild02      d2  <- um_fild01, um_fild03, um_fild04
+  179. cmd_fild02     d3  <- cmd_fild01, cmd_fild04
+  180. cmd_fild03     d3  <- cmd_fild01, cmd_fild04
+  181. cmd_fild07     d3  <- cmd_fild06, cmd_fild09, in_rogue
+  182. cmd_fild08     d3  <- anthell01, anthell02, cmd_fild06, cmd_fild09
+  183. um_fild03      d3  <- cmd_fild01, um_fild02
+  184. amatsu         d4  <- ama_fild01, ama_in01, ama_in02, que_ng
+  185. cmd_fild04     d4  <- cmd_fild02, cmd_fild03, cmd_fild06, in_rogue
+  186. cmd_fild06     d4  <- cmd_fild04, cmd_fild07, cmd_fild08
+  187. ama_fild01     d5  <- ama_in01, amatsu
+  188. ama_in01       d5  <- ama_fild01, ama_in01, amatsu
+  189. ama_in02       d5  <- ama_in02, amatsu
+
+[อื่น ๆ (WoE / ภารกิจ / พิเศษ)]  (29 maps)
+--------------------------------------------------------------
+  190. airplane       d1  <- airplane, einbroch, lighthalzen, yuno
+  191. airplane_01    d1  <- airplane_01, yuno
+  192. in_orcs01      d1  <- gef_fild10, orcsdun01, orcsdun02
+  193. job3_gen01     d1  <- job3_gen01, lighthalzen
+  194. job3_guil01    d1  <- job3_guil01, veins
+  195. que_god01      d1  <- que_god01, yuno
+  196. te_alde_gld    d1  <- alde_gld, aldebaran, te_aldecas1, te_aldecas2, te_aldecas3, te_aldecas4, te_aldecas5, teg_dun02
+  197. alberta        d2  <- alb_ship, alberta_in, pay_fild03
+  198. cave           d2  <- cave, ein_fild01
+  199. monk_in        d2  <- monk_in, prt_monk
+  200. monk_test      d2  <- monk_test, prt_monk
+  201. orcsdun01      d2  <- in_orcs01, orcsdun02
+  202. orcsdun02      d2  <- in_orcs01, orcsdun01
+  203. prtg_cas01     d2  <- prt_gld, prtg_cas01
+  204. prtg_cas02     d2  <- prt_gld, prtg_cas02
+  205. prtg_cas03     d2  <- prt_gld, prtg_cas03
+  206. prtg_cas04     d2  <- prt_gld, prtg_cas04
+  207. prtg_cas05     d2  <- prt_gld, prtg_cas05
+  208. te_prt_gld     d2  <- prt_gld, te_prtcas01, te_prtcas02, te_prtcas03, te_prtcas04, te_prtcas05, teg_dun01
+  209. alb_ship       d3  <- alb_ship, alberta
+  210. alberta_in     d3  <- alberta, alberta_in
+  211. pub_cat        d3  <- einbroch, pub_cat
+  212. que_dan02      d3  <- que_dan02, yuno_fild09
+  213. que_ng         d3  <- amatsu, einbroch, que_ng
+  214. anthell01      d4  <- anthell02, cmd_fild08
+  215. anthell02      d4  <- anthell01, cmd_fild08
+  216. in_moc_16      d4  <- moc_fild16
+  217. in_rogue       d4  <- cmd_fild07, in_rogue
+  218. que_bingo      d5  <- hugel, que_bingo
+
+==============================================================
+หมายเหตุ: แต่ละแผนที่เพิ่มได้ด้วย pipeline เดิม:
+  1) lasa_prep.js <mapId> <outDir>        (ดึง gnd/gat/rsw/minimap + models + textures จาก data.grf รวมไฟล์ DES)
+  2) prepare-models.js <mapId> --raw-model ... --raw-tex ...
+  3) build-warps.js                        (สร้าง warps.json)
+  4) เพิ่มชื่อ map ใน MAP_CONFIGS (loop เดียวกับ iz_int*/lasa_fild01/prt_fild08) + MAP_PRETTY_NAMES
