@@ -34,14 +34,26 @@ proxy สำหรับดักแพ็กเก็ตระหว่าง *
 > หมายเหตุ: `capture.log` เป็น hex ของข้อมูลดิบตามที่รับมาในแต่ละ `data` event (TCP อาจรวม/แบ่งแพ็กเก็ตได้)
 
 ## Parser (B3)
-```bat
+```powershell
+# session ล่าสุด
 D:\GAME\RO\tools\nodejs\node.exe D:\GAME\RO\packet-capture\parse.js
+
+# ระบุ session + ดูรายละเอียดทุกแพ็กเก็ต
+D:\GAME\RO\tools\nodejs\node.exe D:\GAME\RO\packet-capture\parse.js D:\GAME\RO\packet-capture\logs\session-20261223-212456 --verbose
 ```
-อ่าน session ล่าสุด → เขียน `parsed.json` + สรุป:
-- login: `0x0064 CA_LOGIN` → `0x0ac4 AC_ACCEPT_LOGIN` (aid, loginId1/2, sex, token, char server ip:port)
-- char: `0x0065 CH_ENTER` → raw 4-byte AID + `0x082d HC_ACCEPT_ENTER2` + `0x006b HC_ACCEPT_ENTER` (CHARACTER_INFO 175B/ตัว) + `0x09a0` + `0x020d` + `0x08b9` + `0x0b72` ต่อ_page
-- selected char → `0x0ac5 HC_NOTIFY_ZONESVR` (cid, map, map server ip:port)
-- map: เริ่ม parse ได้บาง packet (`0x0436 CZ_ENTER`, `0x035f`, `0x0087` ฯลฯ) — packet variable-length อื่นยังต้องเพิ่มตาราง length
+ใช้ตารางความยาวแพ็กเก็ตร่วมกับ web client (`web-client-poc\js\ro-protocol.js` → `FIXED_LENGTH` / `LEN_AT_2`) สำหรับ S→C และตาราง C→S ของ client จริงใน `parse.js` — แต่ละ stream ถูก split เป็นแพ็กเก็ตครบ (ไม่เหลือ unknown/trailing) เขียนไฟล์ในโฟลเดอร์ session:
+- `parsed.json` — ทุกแพ็กเก็ต (opcode, ชื่อ, offset, length, decoded เฉพาะ login/char/ไอเทม/การเคลื่อนที่-แอ็กชัน)
+- `opcode-report.json` / `report.txt` — สรุปความถี่/ไบต์ต่อ opcode ต่อ stream (อ่านง่าย)
+- console แสดงตาราง opcode ต่อ stream; `--verbose` แสดงทุกแพ็กเก็ตพร้อม decoded
+
+ผลกับ `session-20261223-212456` (real client 2025-06-04):
+- login/char/map ทุก stream: unknown = 0, trailing = 0
+  - `map_1_c2s` 51 แพ็กเก็ต / 265B, `map_1_s2c` 438 / 24,126B
+  - `map_2_c2s` 630 / 3,378B, `map_2_s2c` 2,377 / 89,606B
+- login: `0x0acf CT_AUTH` → `0x0ae3` → `0x0064 CA_LOGIN` → `0x0ac4 AC_ACCEPT_LOGIN`
+- char: `0x0065 CH_ENTER` → raw AID + `0x082d` + `0x006b` (CHARACTER_INFO 175B) + `0x09a0` + `0x020d` + `0x08b9` + `0x0b72` + `0x0ac5`
+- map C→S ที่เจอบ่อย: `0x035f` move (240), `0x0360` tick (61), `0x00b9` NPC next (47), `0x0368` char name (46), `0x0361` dir (41), `0x00bb` status up (23), `0x0437` action (22), `0x00b8` NPC menu (22), `0x0362` take/drop item (11), `0x0439` use item (5), `0x0112` skill up (9), `0x0438` use skill (1), `0x0447` cancel, `0x00ab` unequip
+- length table ของ web client ถูกเพิ่ม opcode ที่เจอใน capture (เช่น `0x0a30`, `0x0983`, `0x0b1a`, `0x0147`, `0x0196`, `0x0229`, `0x07fa`, `0x0b6e`, `0x09f9`, `0x08fe`, `0x09fa`) เพื่อไม่ให้ stream desync กับ server จริง
 
 ## Web client login
 ดู `web-client-poc\js\ro-protocol.js` + แผง **RO Login (B3)** ในหน้าเว็บ (ต้องเปิด proxy + Emulator + gateway ไว้)

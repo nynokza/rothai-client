@@ -92,6 +92,21 @@
     0x00c4: 6,    // ZC_SELECT_DEALTYPE (npcId.L — NPC shop buy/sell menu)
     0x00ca: 3,    // ZC_PC_PURCHASE_RESULT (result.B)
     0x00cb: 3,    // ZC_PC_SELL_RESULT (result.B)
+    // Opcodes observed in real-client capture session-20261223-212456 (PACKETVER 20250604)
+    0x0a30: 106,  // ZC_ACK_REQNAMEALL (gid, name/party/guild/position/title)
+    0x0983: 29,   // ZC_MSG_STATE_CHANGE3
+    0x0b1a: 29,   // ZC_USESKILL_ACK (PACKETVER >= 20181212: srcId, dstId, x, y, skillId, element, delay, disposable, attackMT)
+    0x0147: 39,   // ZC_AUTORUN_SKILL
+    0x0196: 9,    // ZC_... (9B fixed)
+    0x0229: 15,   // ZC_STATE_CHANGE
+    0x07fa: 16,   // new-client fixed 16B record (repeats in batches)
+    0x02b4: 6,    // ZC_... (6B fixed)
+    0x0b6e: 14,   // ZC_SE_CASHSHOP_OPEN
+    0x018b: 4,    // ZC_... (4B fixed, seen at end of map session)
+    0x0ac2: 5,    // ZC_... (5B fixed, seen in map S->C stream)
+    0x01b9: 6,    // ZC_... (6B fixed, seen in map S->C stream)
+    0x00b3: 3,    // ZC_... (3B fixed, seen at end of map#1)
+    0x09f9: 143,  // ZC_ADD_QUEST_EX (clif_packetdb: packet(0x09F9,143))
   };
 
   const LEN_AT_2 = new Set([
@@ -123,6 +138,8 @@
     0x02c1, // ZC_... (clif_packetdb: packet(0x02c1,-1) — NPC/dialog text, len.W at 2)
     0x0b77, // ZC_PC_PURCHASE_ITEMLIST (NPC shop buy list, len.W at 2, entries 19B)
     0x00c7, // ZC_PC_SELL_ITEMLIST (NPC shop sell list, len.W at 2, entries 10B)
+    0x08fe, // ZC_HUNTING_QUEST_INFO (variable, len.W at 2)
+    0x09fa, // ZC_UPDATE_MISSION_HUNT_EX (variable, len.W at 2)
   ]);
 
   function u16(b, o) { return b[o] | (b[o + 1] << 8); }
