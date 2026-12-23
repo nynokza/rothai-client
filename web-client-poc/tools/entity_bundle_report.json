@@ -1,0 +1,11 @@
+{
+  "generatedAt": "2026-12-18T00:06:45.544Z",
+  "requested": {
+    "npcs": 974,
+    "mobs": 602
+  },
+  "bundled": 1576,
+  "missing": 0,
+  "missingNames": [],
+  "jobMappings": 1849
+}
