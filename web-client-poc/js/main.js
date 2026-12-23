@@ -646,7 +646,7 @@
     document.querySelectorAll('.screen').forEach(el => {
       el.classList.toggle('active', el.id === 'screen-' + name);
     });
-    if (name === 'game') requestAnimationFrame(() => positionLeftTools());
+    if (name === 'game') requestAnimationFrame(() => { autoStatusCompact(); positionLeftTools(); });
   }
 
   function escapeHtml(s) {
@@ -1542,6 +1542,8 @@
   }
 
   function resetAllWindowPositions() {
+    document.querySelectorAll('.ro-window').forEach(el => { el.style.zIndex = ''; });
+    windowZCounter = 20;
     for (const id of DRAGGABLE_WINDOW_IDS) {
       const el = document.getElementById(id);
       if (el) resetWindowPos(el);
@@ -1549,10 +1551,110 @@
     positionLeftTools();
   }
 
+  // ---- bring-to-front / layering (normal windows: 21..49, menu-popup 60, fabs 55, overlays 70+) ----
+  let windowZCounter = 20;
+  function bringWindowToFront(el) {
+    if (!el || !el.classList || !el.classList.contains('ro-window') || el.id === 'menu-popup') return;
+    if (windowZCounter >= 49) {
+      const dyn = [...document.querySelectorAll('.ro-window')].filter(e => e.style.zIndex && e.id !== 'menu-popup');
+      dyn.sort((a, b) => (parseInt(a.style.zIndex, 10) || 0) - (parseInt(b.style.zIndex, 10) || 0));
+      let z = 20;
+      for (const e of dyn) e.style.zIndex = String(z++);
+      windowZCounter = Math.max(20, z - 1);
+    }
+    const cur = parseInt(window.getComputedStyle(el).zIndex, 10) || 10;
+    let z = Math.max(windowZCounter + 1, cur + 1);
+    if (z > 49) z = 49;
+    windowZCounter = Math.max(windowZCounter, z);
+    el.style.zIndex = String(z);
+  }
+
+  // ---- Basic Info compact mode (hide Zeny/map row, derived stats, weapon row) ----
+  let statusCompactManual = null;
+  function applyStatusCompact(compact) {
+    const win = document.getElementById('status-window');
+    if (!win) return;
+    win.classList.toggle('compact', !!compact);
+    const btn = document.getElementById('status-collapse');
+    if (btn) {
+      btn.textContent = compact ? '▸' : '▾';
+      btn.setAttribute('aria-expanded', compact ? 'false' : 'true');
+      btn.title = compact ? 'ขยายรายละเอียด' : 'ย่อรายละเอียด';
+    }
+    positionLeftTools();
+  }
+  function autoStatusCompact() {
+    if (statusCompactManual === null) applyStatusCompact(window.innerHeight <= 740);
+  }
+  function initStatusCollapse() {
+    const btn = document.getElementById('status-collapse');
+    if (!btn) return;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const win = document.getElementById('status-window');
+      const next = !(win && win.classList.contains('compact'));
+      statusCompactManual = next;
+      applyStatusCompact(next);
+    });
+  }
+
+  // ---- exit-game confirmation ----
+  function isExitConfirmOpen() {
+    const el = document.getElementById('exit-confirm');
+    return !!el && !el.classList.contains('hidden');
+  }
+  function showExitConfirm() {
+    const el = document.getElementById('exit-confirm');
+    if (!el) return;
+    el.classList.remove('hidden');
+    const cancel = document.getElementById('exit-confirm-cancel');
+    if (cancel) { try { cancel.focus(); } catch (_) {} }
+  }
+  function hideExitConfirm() {
+    const el = document.getElementById('exit-confirm');
+    if (el) el.classList.add('hidden');
+  }
+  function initExitConfirm() {
+    const el = document.getElementById('exit-confirm');
+    if (!el) return;
+    const cancel = document.getElementById('exit-confirm-cancel');
+    const ok = document.getElementById('exit-confirm-ok');
+    if (cancel) cancel.addEventListener('click', hideExitConfirm);
+    if (ok) ok.addEventListener('click', () => { hideExitConfirm(); logout(); });
+    el.addEventListener('pointerdown', (e) => { if (e.target === el) hideExitConfirm(); });
+  }
+
+  // ---- Escape closes the topmost open modal window ----
+  function closeTopmostWindow() {
+    const ids = ['warp-picker', 'bot-window', 'shop-window', 'storage-window', 'inv-window', 'skills-window'];
+    let best = null, bestZ = -1;
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (!el || el.classList.contains('hidden') || el.classList.contains('ui-off')) continue;
+      const cs = window.getComputedStyle(el);
+      if (cs.display === 'none') continue;
+      const z = parseInt(cs.zIndex, 10) || 0;
+      if (z >= bestZ) { bestZ = z; best = el; }
+    }
+    if (!best) return false;
+    switch (best.id) {
+      case 'warp-picker': closeWarpPicker(); break;
+      case 'bot-window': closeBotWindow(); break;
+      case 'shop-window': closeShopWindow(); break;
+      case 'storage-window': closeStorageWindow(true); break;
+      case 'inv-window': setUiToggle('inventory', false); break;
+      case 'skills-window': setUiToggle('skills', false); break;
+      default: return false;
+    }
+    return true;
+  }
+
   function resetGameUiLayout() {
     // Called on every entry to the game screen: all windows go back to their CSS default
     // (spread-out) positions and all panels start visible again.
     resetAllWindowPositions();
+    statusCompactManual = null;
+    applyStatusCompact(window.innerHeight <= 740);
     const _dt = getDefaultUiToggles();
     for (const k of Object.keys(_dt)) uiToggles[k] = _dt[k];
     unreadChat = 0;
@@ -1758,6 +1860,10 @@
     }
     // toggles are session-only; the next game entry starts from DEFAULT_UI_TOGGLES
     applyUiToggles();
+    if (on) {
+      const targetId = UI_TOGGLE_TARGETS[key];
+      if (targetId) bringWindowToFront(document.getElementById(targetId));
+    }
     renderMenuButtons();
     if (key === 'chat' && on && chatMessagesEl) chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
   }
@@ -1845,6 +1951,10 @@
       });
     });
     try { localStorage.removeItem(DRAG_POS_KEY); } catch (_) {}
+    document.addEventListener('pointerdown', (e) => {
+      const win = e.target && e.target.closest ? e.target.closest('.ro-window') : null;
+      if (win) bringWindowToFront(win);
+    }, true);
     window.addEventListener('resize', () => {
       for (const id of DRAGGABLE_WINDOW_IDS) {
         const el = document.getElementById(id);
@@ -1853,6 +1963,7 @@
           setWindowPos(el, r.left, r.top, false);
         }
       }
+      autoStatusCompact();
       positionLeftTools();
     });
   }
@@ -1881,7 +1992,7 @@
       addChatMessage('รีเซ็ตตำแหน่งหน้าต่าง UI เรียบร้อย', 'sys');
     });
     const quitBtn = document.getElementById('btn-game-quit');
-    if (quitBtn) quitBtn.addEventListener('click', () => logout());
+    if (quitBtn) quitBtn.addEventListener('click', () => showExitConfirm());
   }
 
   function initGameUI() {
@@ -1891,6 +2002,8 @@
     initDraggableWindows();
     initWindowCloseButtons();
     initLeftTools();
+    initExitConfirm();
+    initStatusCollapse();
     initHotbarDrag();
     initStatusWindow();
     initInventoryWindow();
@@ -1901,7 +2014,8 @@
     buildHotbar();
     setMinimapZoom(minimapZoom);
     renderStatusWindow();
-    requestAnimationFrame(positionLeftTools);
+    autoStatusCompact();
+    requestAnimationFrame(() => { autoStatusCompact(); positionLeftTools(); });
 
     if (chatInputEl) {
       chatInputEl.addEventListener('keydown', (e) => {
@@ -1924,7 +2038,13 @@
       });
     }
     if (chatSendBtn) chatSendBtn.addEventListener('click', () => { sendChat(); if (chatInputEl) chatInputEl.focus(); });
-    if (btnChatFocus) btnChatFocus.addEventListener('click', () => { if (chatInputEl) chatInputEl.focus(); });
+    if (btnChatFocus) btnChatFocus.addEventListener('click', () => {
+      if (!uiToggles.chat) setUiToggle('chat', true);
+      if (chatInputEl) {
+        chatInputEl.focus();
+        if (chatMessagesEl) chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      }
+    });
     const chatBoxEl = document.getElementById('chat-box');
     const chatToggleMobile = document.getElementById('chat-toggle-mobile');
     if (chatToggleMobile && chatBoxEl) {
@@ -1932,7 +2052,7 @@
       chatToggleMobile.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); chatBoxEl.classList.toggle('chat-collapsed'); syncChatToggle(); });
       syncChatToggle();
     }
-    if (btnToggleHud && hudEl) btnToggleHud.addEventListener('click', () => hudEl.classList.toggle('hidden'));
+    if (btnToggleHud && hudEl) btnToggleHud.addEventListener('click', () => setUiToggle('debug', !uiToggles.debug));
     if (npcDialogNextBtn) npcDialogNextBtn.addEventListener('click', npcDialogSendNext);
     if (npcDialogCloseBtn) npcDialogCloseBtn.addEventListener('click', npcDialogSendClose);
     if (npcDialogInputOk) npcDialogInputOk.addEventListener('click', npcDialogSendInput);
@@ -1974,6 +2094,11 @@
       if (!gameScreen || !gameScreen.classList.contains('active')) return;
       const tag = (document.activeElement && document.activeElement.tagName) || '';
       const typing = tag === 'INPUT' || tag === 'TEXTAREA';
+      if (e.key === 'Escape' && isExitConfirmOpen()) {
+        e.preventDefault();
+        hideExitConfirm();
+        return;
+      }
       if (e.key === 'Escape' && !typing && npcDialog.open) {
         e.preventDefault();
         npcDialogSendClose();
@@ -1983,6 +2108,12 @@
         e.preventDefault();
         cancelPendingSkill();
         return;
+      }
+      if (e.key === 'Escape') {
+        if (closeTopmostWindow()) {
+          e.preventDefault();
+          return;
+        }
       }
       if (e.key === 'Enter' && !typing) {
         e.preventDefault();
@@ -2002,6 +2133,7 @@
     resetGameUiLayout();
     clearChat();
     cancelAutoWalk();
+    hideExitConfirm();
     npcDialogReset();
     resetInventoryState();
     resetStorageState();
@@ -2047,7 +2179,7 @@
     npcDialog.npcId = npcId;
     npcDialog.name = npcDialogName(npcId);
     if (npcDialogNameEl) npcDialogNameEl.textContent = npcDialog.name;
-    if (npcDialogEl) npcDialogEl.classList.remove('hidden');
+    if (npcDialogEl) { npcDialogEl.classList.remove('hidden'); bringWindowToFront(npcDialogEl); }
   }
 
   function npcDialogSyncButtons() {
@@ -3417,6 +3549,7 @@
   }
   function setStorageWindowVisible(visible) {
     if (storageWindowEl) storageWindowEl.classList.toggle('ui-off', !visible);
+    if (visible && storageWindowEl) bringWindowToFront(storageWindowEl);
   }
   function closeStorageWindow(sendPacket) {
     const wasOpen = storage.open;
@@ -3835,6 +3968,7 @@
   function renderShopWindow() {
     if (!shopWindowEl) return;
     shopWindowEl.classList.remove('ui-off');
+    bringWindowToFront(shopWindowEl);
     if (shopTitleEl) shopTitleEl.textContent = 'NPC Shop' + (shop.npcName ? ' — ' + shop.npcName : '');
     if (!shopBodyEl) return;
     shopBodyEl.innerHTML = '';
@@ -4732,6 +4866,7 @@
   function openWarpPicker() {
     if (!warpPickerEl) return;
     warpPickerEl.classList.remove('ui-off');
+    bringWindowToFront(warpPickerEl);
     renderWarpPicker();
     if (warpSearchEl) setTimeout(() => { try { warpSearchEl.focus(); } catch (_) {} }, 0);
   }
@@ -5333,7 +5468,7 @@
     if (botTabsEl) botTabsEl.querySelectorAll('.bot-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === bot.tab));
     updateBotStatusLine();
   }
-  function openBotWindow() { bot.windowOpen = true; updateBotUi(); renderBotTab(); }
+  function openBotWindow() { bot.windowOpen = true; updateBotUi(); renderBotTab(); bringWindowToFront(botWindowEl); }
   function closeBotWindow() { bot.windowOpen = false; updateBotUi(); }
   function stopBotActivity(chatMsg) {
     const wasAttacking = attackTargetAid != null || attackChase;
@@ -7418,7 +7553,7 @@
     if (linkForgot) linkForgot.addEventListener('click', () => loginInfoMsg('ลืมรหัสผ่าน: ติดต่อแอดมินเพื่อรีเซ็ตรหัสผ่าน (เวอร์ชันนี้ยังไม่มีระบบกู้รหัสอัตโนมัติ)'));
     if (btnEnterGame) btnEnterGame.addEventListener('click', enterSelectedChar);
     if (btnLogout) btnLogout.addEventListener('click', logout);
-    if (btnGameLogout) btnGameLogout.addEventListener('click', logout);
+    if (btnGameLogout) btnGameLogout.addEventListener('click', showExitConfirm);
     window.addEventListener('resize', drawLoginHero);
     if (csDeleteBtn) csDeleteBtn.addEventListener('click', () => {
       const msg = 'ยังไม่รองรับการลบตัวละครในเวอร์ชัน POC';

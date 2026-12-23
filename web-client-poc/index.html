@@ -214,7 +214,7 @@
   #view.dragging { cursor:grabbing; }
 
   /* ---------- Inventory & Equipment window ---------- */
-  #inv-window { left:14px; top:112px; width:500px; z-index:12; }
+  #inv-window { left:308px; top:12px; width:clamp(340px, calc(100vw - 528px), 500px); z-index:14; }
   .inv-body { display:flex; gap:8px; padding:8px 9px 9px; background:rgba(8,10,14,.55); }
   .equip-panel { width:190px; flex:none; display:flex; flex-direction:column; gap:4px; }
   .inv-panel { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
@@ -310,7 +310,7 @@
   .shop-ok { min-width:66px; height:30px; font-size:13px; }
   .shop-ok.buy { border-color:#6fa889; background:linear-gradient(180deg,#2f5a41,#18301f); color:#c9ffe0; }
   .shop-ok.sell { border-color:#c0924f; background:linear-gradient(180deg,#5a4123,#2e2010); color:#ffe2b0; }
-  #death-overlay { position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center; padding-bottom:9vh; background:radial-gradient(circle at 50% 42%, rgba(70,10,10,.10), rgba(8,0,0,.62)); pointer-events:none; }
+  #death-overlay { position:fixed; inset:0; z-index:80; display:flex; align-items:flex-end; justify-content:center; padding-bottom:9vh; background:radial-gradient(circle at 50% 42%, rgba(70,10,10,.10), rgba(8,0,0,.62)); pointer-events:none; }
   #death-overlay * { pointer-events:auto; }
   #death-overlay.hidden { display:none; }
   .death-card { width:440px; max-width:calc(100vw - 32px); padding:18px 22px; border-radius:14px; text-align:center; color:#f4e9d6; background:linear-gradient(180deg, rgba(40,20,22,.94), rgba(14,9,11,.96)); border:1px solid #7e4646; box-shadow:0 0 0 1px rgba(0,0,0,.8), 0 16px 44px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.07); }
@@ -324,7 +324,7 @@
   /* ---------- MENU slime button + popup ---------- */
   .ui-off { display:none !important; }
   #menu-fab {
-    position:fixed; right:14px; bottom:14px; width:76px; height:76px; z-index:42; padding:0;
+    position:fixed; right:14px; bottom:14px; width:76px; height:76px; z-index:55; padding:0;
     border-radius:50%; border:3px solid #ffd7ea; cursor:pointer;
     background:radial-gradient(circle at 35% 28%, #ffc2dc 0%, #ff8fbe 45%, #e85c98 100%);
     box-shadow:0 6px 18px rgba(0,0,0,.5), inset 0 4px 8px rgba(255,255,255,.45), 0 0 0 2px rgba(120,30,70,.35);
@@ -341,7 +341,7 @@
   .slime-label { font-size:12px; font-weight:800; letter-spacing:1px; color:#fff; text-shadow:0 1px 2px #a83364, 0 0 4px #b84074; font-family:Tahoma, "Segoe UI", sans-serif; }
   .fab-badge { position:absolute; right:-2px; top:-2px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:#ff3b3b; border:2px solid #fff; color:#fff; font-size:12px; font-weight:800; line-height:16px; text-align:center; box-shadow:0 0 8px rgba(255,59,59,.8); }
   #menu-popup {
-    left:auto; right:100px; top:auto; bottom:96px; width:374px; z-index:41; padding:10px 12px 9px;
+    left:auto; right:100px; top:auto; bottom:96px; width:374px; z-index:60; padding:10px 12px 9px;
     background:linear-gradient(180deg, rgba(40,37,44,.96), rgba(20,18,24,.97));
     border:2px solid #cdbf9a; border-radius:16px; overflow:visible;
     box-shadow:0 0 0 1px rgba(0,0,0,.8), 0 18px 48px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08);
@@ -375,7 +375,7 @@
     content:'⠿'; margin-right:6px; font-size:11px; color:#c9b382; opacity:.85; letter-spacing:-1px;
   }
   .ro-window.ui-dragging {
-    opacity:.96; z-index:30 !important;
+    opacity:.96; z-index:49 !important;
     box-shadow:0 0 0 1px rgba(242,213,142,.55), 0 16px 42px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08);
   }
 
@@ -408,6 +408,10 @@
   }
   .ro-close-btn:hover { filter:brightness(1.25); border-color:#ffb199; color:#fff; }
   .ro-close-btn:active { transform:translateY(1px); }
+  .ro-collapse-btn { border-color:#8a7446; background:linear-gradient(180deg,#4a3c22,#2a2113); color:#f3dfae; font-size:11px; }
+  #status-window.compact .status-zeny-row,
+  #status-window.compact .status-derived,
+  #status-window.compact #status-weapon-row { display:none; }
 
   /* debug chip (top-left) */
   #hud {
@@ -597,8 +601,8 @@
   }
   /* EXP gain / level-up feedback */
   #levelup-banners {
-    position:fixed; left:50%; top:calc(62px + env(safe-area-inset-top)); transform:translateX(-50%);
-    z-index:70; display:flex; flex-direction:column; align-items:center; gap:7px;
+    position:fixed; left:50%; top:calc(76px + env(safe-area-inset-top)); transform:translateX(-50%);
+    z-index:90; display:flex; flex-direction:column; align-items:center; gap:7px;
     width:min(92vw, 430px); pointer-events:none;
   }
   .levelup-banner {
@@ -645,6 +649,23 @@
   .left-tool-btn.danger { border-color:#8a4a3a; background:linear-gradient(180deg,#4b211a,#26100c); color:#ffd0c4; }
   .left-tool-btn:active { transform:translateY(1px); }
 
+  /* exit-game confirmation modal */
+  #exit-confirm {
+    position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center;
+    padding:16px; background:rgba(4,6,10,.68); backdrop-filter:blur(2px);
+  }
+  #exit-confirm.hidden { display:none !important; }
+  .exit-confirm-card {
+    width:360px; max-width:calc(100vw - 32px); padding:18px 18px 15px; border-radius:12px; text-align:center;
+    border:1px solid #8a7446; color:#f4ecd8;
+    background:linear-gradient(180deg, rgba(40,35,28,.98), rgba(16,14,12,.98));
+    box-shadow:0 18px 50px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .exit-confirm-title { font-size:17px; font-weight:800; color:#f6e4b4; margin-bottom:6px; }
+  .exit-confirm-text { font-size:12.5px; line-height:1.55; color:#c9c2b3; margin-bottom:15px; }
+  .exit-confirm-actions { display:flex; gap:8px; justify-content:center; }
+  .exit-confirm-actions .left-tool-btn { height:34px; min-width:124px; justify-content:center; }
+
   /* NPC dialog window */
   #npc-dialog { left:50%; bottom:110px; transform:translateX(-50%); width:440px; max-width:calc(100vw - 32px); z-index:20; }
   .npc-dialog-body { padding:10px 12px 8px; background:rgba(8,10,14,.6); max-height:56vh; overflow-y:auto; }
@@ -687,7 +708,7 @@
 
   #loading {
     position:fixed; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column;
-    background:#0a0c12; z-index:50; gap:12px; font-size:15px;
+    background:#0a0c12; z-index:70; gap:12px; font-size:15px;
   }
   #loading.active { display:flex; }
   #bar { width:320px; height:6px; background:#242b36; border-radius:3px; overflow:hidden; }
@@ -733,7 +754,7 @@
   .login-foot { position:absolute; left:0; right:0; bottom:10px; text-align:center; z-index:4; font-size:11.5px; font-weight:600; color:rgba(255,255,255,.75); text-shadow:0 1px 2px rgba(0,0,0,.85); letter-spacing:.4px; pointer-events:none; }
   @media (max-height: 640px) { #screen-login.active { gap:12px; } #screen-login .login-card { padding:18px 22px 12px; } .login-field { height:44px; margin-bottom:10px; } #screen-login .login-submit { height:48px; } .logo-text { font-size:52px; } .logo-sub { font-size:13px; margin-top:2px; } }
   /* ---------- Auto-hunt (bot) ---------- */
-  #bot-fab-bar { position:fixed; right:100px; bottom:22px; z-index:42; display:flex; align-items:center; gap:8px; }
+  #bot-fab-bar { position:fixed; right:100px; bottom:22px; z-index:55; display:flex; align-items:center; gap:8px; }
   .bot-fab { position:relative; width:56px; height:56px; border-radius:50%; padding:0; cursor:pointer; border:2px solid #ffd9cf; color:#fff; background:radial-gradient(circle at 35% 28%, #ff8f7e 0%, #f2543f 48%, #b52118 100%); box-shadow:0 5px 14px rgba(0,0,0,.5), inset 0 3px 7px rgba(255,255,255,.35), 0 0 0 2px rgba(90,15,10,.35); display:flex; align-items:center; justify-content:center; transition:transform .1s ease, filter .12s ease, box-shadow .12s ease; }
   .bot-fab:hover { filter:brightness(1.1); transform:translateY(-1px); }
   .bot-fab .bot-fab-ic { font-size:26px; line-height:1; filter:drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
@@ -812,7 +833,12 @@
     #menu-fab { right:12px !important; left:auto !important; top:auto !important; bottom:calc(16px + env(safe-area-inset-bottom)) !important; width:64px; height:64px; z-index:60; display:flex !important; }
     #hud { left:8px; top:calc(8px + env(safe-area-inset-top)); transform:none; max-width:calc(100vw - 16px); padding:6px 28px 6px 8px; font-size:11px; }
     #hud details { display:none; }
-    #left-tools { left:8px; top:auto !important; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:9; }
+    #left-tools { left:8px !important; top:calc(56px + env(safe-area-inset-top)) !important; bottom:auto !important; z-index:9; }
+    .left-tool-btn { height:30px; padding:0 7px; font-size:10.5px; gap:3px; }
+    .ro-close-btn { width:30px; height:30px; font-size:14px; }
+    .hud-close { width:24px; height:24px; font-size:12px; }
+    .chat-tabs .ro-close-btn { width:28px; height:28px; }
+    #hotbar .hotbar-close { width:24px; height:28px; font-size:12px; }
     #minimap-window { right:8px; top:calc(8px + env(safe-area-inset-top)); width:132px; }
     #minimap-canvas { width:112px !important; height:112px !important; }
     .minimap-tools { padding:4px 6px 6px; gap:4px; }
@@ -874,6 +900,13 @@
     #chat-messages { height:84px; }
     #minimap-window { width:118px; }
     #minimap-canvas { width:100px !important; height:100px !important; }
+  }
+  @media (max-width: 900px), (pointer: coarse) {
+    #hotbar { max-width:calc(100vw - 16px); padding:6px 30px 6px 6px; overflow-x:auto; }
+    #hotbar-slots { gap:3px; }
+    .hot-slot { width:34px; height:34px; flex:0 0 34px; }
+    .hot-key { font-size:9px; }
+    .hot-glyph { font-size:13px; }
   }
 </style>
 </head>
@@ -1138,6 +1171,7 @@
       <span>Basic Info</span>
       <span class="ro-title-actions">
         <span class="ro-title-badge" id="status-job">Novice</span>
+        <button type="button" id="status-collapse" class="ro-close-btn ro-collapse-btn" title="ย่อ/ขยายรายละเอียด" aria-label="ย่อ/ขยายรายละเอียด" aria-expanded="true">▾</button>
         <button type="button" id="status-close" class="ro-close-btn" title="ปิด Basic Info" aria-label="ปิด Basic Info">✕</button>
       </span>
     </div>
@@ -1196,7 +1230,7 @@
         <span>Stat Pt <b id="stat-point">0</b></span>
         <span>Skill Pt <b id="skill-point">0</b></span>
       </div>
-      <div class="status-meta" style="margin-top:3px">
+      <div class="status-meta status-zeny-row" style="margin-top:3px">
         <span>Zeny <b id="status-zeny">0</b></span>
         <span id="status-map">—</span>
       </div>
@@ -1396,6 +1430,18 @@
     <div class="bot-footer">
       <button type="button" id="warp-cancel-walk-btn" class="bot-btn ghost">ยกเลิกเดินอัตโนมัติ</button>
       <button type="button" id="warp-picker-close" class="bot-btn danger">ปิด</button>
+    </div>
+  </div>
+
+  <!-- exit-game confirmation -->
+  <div id="exit-confirm" class="hidden" role="dialog" aria-modal="true" aria-labelledby="exit-confirm-title">
+    <div class="exit-confirm-card">
+      <div class="exit-confirm-title" id="exit-confirm-title">ออกจากเกมส์?</div>
+      <div class="exit-confirm-text">คุณต้องการออกจากเกมส์และกลับไปหน้า Login หรือไม่?</div>
+      <div class="exit-confirm-actions">
+        <button type="button" id="exit-confirm-cancel" class="left-tool-btn">ยกเลิก</button>
+        <button type="button" id="exit-confirm-ok" class="left-tool-btn danger">⏻ ออกจากเกมส์</button>
+      </div>
     </div>
   </div>
 </div>
