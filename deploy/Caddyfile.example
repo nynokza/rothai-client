@@ -1,0 +1,42 @@
+# Caddy on the main machine (Windows or Linux). Automatic HTTPS via Let's Encrypt.
+#
+# 1) Stage + copy:
+#      node deploy\stage-deploy.js D:\RO-deploy\web --maps=all
+#      node deploy\stage-deploy.js D:\RO-deploy\gateway --gateway
+#    -> copy web to C:\RO\web and gateway to C:\RO\gateway on the main machine
+# 2) Run the gateway on the main machine (local only, behind Caddy):
+#      node C:\RO\gateway\server.js --host 43.254.133.235 --bind 127.0.0.1
+#      (if rAthena runs on this same machine, use --host 127.0.0.1)
+#    Optional hardening: set RO_ALLOWED_ORIGINS=https://ro.example.com before starting.
+# 3) Edit the domain below and run:  caddy run --config Caddyfile
+#
+# Quick IP-only HTTP test (no domain, no HTTPS): see deploy/README.md mode B — run the
+# gateway with --bind 0.0.0.0 and serve the web folder with any static server; the client
+# auto-connects to ws://<same host>:8096.
+
+ro.example.com {
+    root * C:\RO\web
+
+    # WebSocket gateway. The client auto-connects to wss://<same host>/ws on an https page.
+    @ws path /ws /ws/*
+    handle @ws {
+        reverse_proxy 127.0.0.1:8096
+    }
+
+    # Optional: char-select base stats from the game DB (needs PHP FastCGI + DB access).
+    # If not deployed, leave this commented out — char-select shows "—" and in-game stats
+    # still come from the game server (ZC_STATUS).
+    # handle /api/*.php {
+    #     php_fastcgi 127.0.0.1:9000
+    # }
+
+    encode zstd gzip
+
+    # Large binary assets (models.bin, .bmp, .png) rarely change: cache hard.
+    header /assets/* Cache-Control "public, max-age=2592000"
+    # HTML / JS / API must revalidate so testers pick up new builds after a refresh.
+    @nocache path / /index.html /js/* /api/*
+    header @nocache Cache-Control "no-cache"
+
+    file_server
+}
