@@ -737,3 +737,14 @@ web-client-poc/
 - `game-ctl.ps1` เริ่ม gateway ด้วย `--host 127.0.0.1 --bind 0.0.0.0` (override `RO_TARGET_HOST`/`RO_GATEWAY_BIND`)
 - Error handling: `tcp_error` → `เชื่อมต่อเซิร์ฟเวอร์เกม/ตัวละคร/แผนที่ไม่สำเร็จ (host:port)`; gateway ไม่ทำงาน/URL ผิด → `เชื่อมต่อ gateway ไม่สำเร็จ (url)` ทันที (ไม่รอ timeout 10 วิ) และปลดล็อกปุ่ม/login ให้ลองใหม่
 - Deploy: ดู `deploy/README.md` (stage → upload → Caddy/Nginx + pull-from-main)
+
+## Mobile gameplay UI — แสดงพาเนลปกติแต่ย่อส่วน (ไม่ซ่อน) + จำกัดซูมออก
+- **ค่าเริ่มต้นมือถือเหมือนเดสก์ท็อป**: `getDefaultUiToggles()` คืน `status/map/chat/hotbar/debug = true` ทั้งเดสก์ท็อปและมือถือ; เอาการซ่อนพาเนลบนมือถือ (`isMobileUi()`) และการบังคับเปิด Basic Info/Skills/Stats ทีละหน้าต่างออกแล้ว — เปิด/ปิดได้จาก MENU เหมือนกันทุกอุปกรณ์
+- **CSS `@media (max-width: 900px), (pointer: coarse)`**: `#screen-game .ro-window` ใช้ `zoom: 0.78` เป็นฐาน แล้วกำหนดตำแหน่งย่อส่วน:
+  - `#status-window` ซ้ายบน (`12px`), `#stat-window` ใต้ Basic Info (คำนวณจาก `positionStatWindow()` โดยหารด้วย `getComputedStyle(status).zoom` → ใช้ได้ทั้ง desktop/mobile), `#minimap-window` ขวาบน (`zoom .72`), `#hud` ใต้ minimap ฝั่งขวา (`zoom .68`), `#chat-box` ซ้ายล่างเหนือ hotbar, `#hotbar` ล่างซ้าย, `#menu-fab` ล่างขวา
+  - `#bot-fab-bar` เป็นคอลัมน์แนวตั้งชิดขวาเหนือ MENU; `#menu-popup` เปิดเหนือปุ่มพาเนล (`bottom:276px; zoom:.78`, `max-height:calc(100vh - 300px)`) ไม่ทับ MENU
+  - `#inv-window` กว้าง `min(470px, 100vw/0.78 - 20px)`; หน้าต่างอื่น (`skills/storage/shop/bot/warp/npc`) ย่อและมี scroll ภายใน
+  - `.ro-close-btn` 38px (≈30px จริงหลัง zoom), `.hud-close` 44px
+- **หน้าจอแคบ/แนวนอน**: `<=380px` ย่อ Basic Info/Stats/Hotbar เป็น `.68`, `#chat-box .74`, HUD `.64`; `<=340px` ย่อ Basic Info/Stats/Hotbar `.6`, HUD `.58`; จอแนวนอนเตี้ย (`<=560px`) ย้าย chat ไปคอลัมน์ถัดจาก Basic Info (`left:310px`), hotbar `.7`, bot bar เป็นแถว; จิ๋ว (`<=700x400` แนวนอน) chat `.68`, minimap `.58`, HUD `.45`, bot bar เป็น 2×2 (`zoom .58`)
+- **ทดสอบ CDP** (390×844, 412×915, 360×640, 360×800, 320×568, 768×1024, 844×390, 667×375, 568×320, 640×360): ค่าเริ่มต้นทุกพาเนลแสดงครบ (`status/minimap/hud/chat/hotbar/bot-fab-bar = true`), ไม่มีคู่ทับซ้อน, ทุกอันอยู่ในจอ; เปิด Stats จาก MENU ไม่ทับ Basic Info/Chat/Hotbar; เปิด Inventory อยู่ในจอ; popup ไม่ทับ MENU; exceptions = 0 — ภาพ `docs/` (ถ้าบันทึก) หรือ rerun `mobile_compact_test.js`
+- **จำกัดซูมกล้อง** (`main.js`): `CAMERA_DIST_MIN=3.5`, `CAMERA_DIST_MAX=20` (เดิม 70), ค่าเริ่มต้น `11.5`; wheel step ถูก clamp ±0.25 (`Math.exp(clamp(deltaY*0.001))`) กันการกระโดดซูมจาก trackpad/เมาส์แรงๆ — ทดสอบ wheel 20 ครั้งออกได้ `dist=20`, เข้าได้ `3.5`, `deltaY=100000` ครั้งเดียวไปได้ `14.77`

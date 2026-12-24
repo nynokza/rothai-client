@@ -1527,10 +1527,9 @@
     el.style.transform = '';
   }
 
-  // Default spot for the Stats window: just below Basic Info on desktop (CSS var used by #stat-window top).
+  // Default spot for the Stats window: just below Basic Info (handles mobile CSS zoom too).
   function positionStatWindow() {
     const root = document.documentElement;
-    if (isMobileUi()) { root.style.removeProperty('--stat-win-top'); return; }
     const status = document.getElementById('status-window');
     const gameEl = document.getElementById('screen-game');
     if (!status || !gameEl) return;
@@ -1538,9 +1537,12 @@
     let top = 12;
     if (visible) {
       const r = status.getBoundingClientRect();
-      if (r.height > 0) top = r.bottom + 6;
+      if (r.height > 0) {
+        const z = parseFloat(window.getComputedStyle(status).zoom) || 1;
+        top = r.bottom / z + 6 / z;
+      }
     }
-    root.style.setProperty('--stat-win-top', Math.round(Math.max(12, top)) + 'px');
+    root.style.setProperty('--stat-win-top', Math.round(Math.max(8, top)) + 'px');
   }
 
   function resetAllWindowPositions() {
@@ -1725,7 +1727,7 @@
     try { return window.matchMedia('(max-width: 900px), (pointer: coarse)').matches; } catch (_) { return window.innerWidth <= 900; }
   }
   function getDefaultUiToggles() {
-    if (isMobileUi()) return { status: false, stats: false, map: false, chat: false, hotbar: false, debug: false, inventory: false, skills: false };
+    // Same default panels on desktop and mobile (mobile shows them scaled down via CSS)
     return { status: true, stats: false, map: true, chat: true, hotbar: true, debug: true, inventory: false, skills: false };
   }
   const DEFAULT_UI_TOGGLES = getDefaultUiToggles();
@@ -1856,13 +1858,6 @@
   function setUiToggle(key, on, persist) {
     if (!(key in uiToggles)) return;
     uiToggles[key] = !!on;
-    if (on && (key === 'status' || key === 'skills' || key === 'stats')) {
-      // On phones the windows are bottom sheets — keep only one of Status/Skills/Stats open at a time.
-      const mobileLike = !!(window.matchMedia && window.matchMedia('(max-width: 900px), (pointer: coarse)').matches);
-      if (mobileLike) {
-        for (const other of ['status', 'skills', 'stats']) if (other !== key && uiToggles[other]) uiToggles[other] = false;
-      }
-    }
     // toggles are session-only; the next game entry starts from DEFAULT_UI_TOGGLES
     applyUiToggles();
     if (on) {
