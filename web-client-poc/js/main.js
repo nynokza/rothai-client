@@ -646,7 +646,7 @@
     document.querySelectorAll('.screen').forEach(el => {
       el.classList.toggle('active', el.id === 'screen-' + name);
     });
-    if (name === 'game') requestAnimationFrame(() => { autoStatusCompact(); positionLeftTools(); });
+    if (name === 'game') requestAnimationFrame(() => { autoStatusCompact(); positionStatWindow(); });
   }
 
   function escapeHtml(s) {
@@ -866,7 +866,7 @@
     renderBaseStats();
   }
   function initStatusWindow() {
-    const win = document.getElementById('status-window');
+    const win = document.getElementById('stat-window');
     if (!win) return;
     win.addEventListener('click', (e) => {
       const btn = e.target && e.target.closest ? e.target.closest('.stat-plus') : null;
@@ -1484,7 +1484,7 @@
 
   // ---------------------------------------------------------------- draggable UI windows (Basic Info / Map / Chat)
   const DRAG_POS_KEY = 'ro-poc-window-pos-v1';
-  const DRAGGABLE_WINDOW_IDS = ['minimap-window', 'status-window', 'chat-box', 'hotbar', 'inv-window', 'skills-window', 'storage-window', 'shop-window', 'bot-window', 'warp-picker'];
+  const DRAGGABLE_WINDOW_IDS = ['minimap-window', 'status-window', 'stat-window', 'chat-box', 'hotbar', 'inv-window', 'skills-window', 'storage-window', 'shop-window', 'bot-window', 'warp-picker'];
 
   function loadWindowPositions() {
     try { return JSON.parse(localStorage.getItem(DRAG_POS_KEY) || '{}') || {}; }
@@ -1524,21 +1524,20 @@
     el.style.transform = '';
   }
 
-  // Left-side quick actions sit under the (top-left) Basic Info window on desktop.
-  function positionLeftTools() {
-    const tools = document.getElementById('left-tools');
+  // Default spot for the Stats window: just below Basic Info on desktop (CSS var used by #stat-window top).
+  function positionStatWindow() {
+    const root = document.documentElement;
+    if (isMobileUi()) { root.style.removeProperty('--stat-win-top'); return; }
     const status = document.getElementById('status-window');
-    if (!tools) return;
-    if (isMobileUi()) { tools.style.left = ''; tools.style.top = ''; return; }
     const gameEl = document.getElementById('screen-game');
-    const visible = !!(status && gameEl && gameEl.classList.contains('active') && !status.classList.contains('ui-off'));
+    if (!status || !gameEl) return;
+    const visible = gameEl.classList.contains('active') && !status.classList.contains('ui-off');
     let top = 12;
     if (visible) {
       const r = status.getBoundingClientRect();
       if (r.height > 0) top = r.bottom + 6;
     }
-    tools.style.left = '12px';
-    tools.style.top = Math.round(Math.min(top, window.innerHeight - 44)) + 'px';
+    root.style.setProperty('--stat-win-top', Math.round(Math.max(12, top)) + 'px');
   }
 
   function resetAllWindowPositions() {
@@ -1548,7 +1547,7 @@
       const el = document.getElementById(id);
       if (el) resetWindowPos(el);
     }
-    positionLeftTools();
+    positionStatWindow();
   }
 
   // ---- bring-to-front / layering (normal windows: 21..49, menu-popup 60, fabs 55, overlays 70+) ----
@@ -1581,7 +1580,7 @@
       btn.setAttribute('aria-expanded', compact ? 'false' : 'true');
       btn.title = compact ? 'ขยายรายละเอียด' : 'ย่อรายละเอียด';
     }
-    positionLeftTools();
+    positionStatWindow();
   }
   function autoStatusCompact() {
     if (statusCompactManual === null) applyStatusCompact(window.innerHeight <= 740);
@@ -1626,7 +1625,7 @@
 
   // ---- Escape closes the topmost open modal window ----
   function closeTopmostWindow() {
-    const ids = ['warp-picker', 'bot-window', 'shop-window', 'storage-window', 'inv-window', 'skills-window'];
+    const ids = ['warp-picker', 'bot-window', 'shop-window', 'storage-window', 'inv-window', 'skills-window', 'stat-window'];
     let best = null, bestZ = -1;
     for (const id of ids) {
       const el = document.getElementById(id);
@@ -1644,6 +1643,7 @@
       case 'storage-window': closeStorageWindow(true); break;
       case 'inv-window': setUiToggle('inventory', false); break;
       case 'skills-window': setUiToggle('skills', false); break;
+      case 'stat-window': setUiToggle('stats', false); break;
       default: return false;
     }
     return true;
@@ -1722,14 +1722,15 @@
     try { return window.matchMedia('(max-width: 900px), (pointer: coarse)').matches; } catch (_) { return window.innerWidth <= 900; }
   }
   function getDefaultUiToggles() {
-    if (isMobileUi()) return { status: false, map: false, chat: false, hotbar: false, debug: false, inventory: false, skills: false };
-    return { status: true, map: true, chat: true, hotbar: true, debug: true, inventory: false, skills: false };
+    if (isMobileUi()) return { status: false, stats: false, map: false, chat: false, hotbar: false, debug: false, inventory: false, skills: false };
+    return { status: true, stats: false, map: true, chat: true, hotbar: true, debug: true, inventory: false, skills: false };
   }
   const DEFAULT_UI_TOGGLES = getDefaultUiToggles();
   let uiToggles = { ...getDefaultUiToggles() };
   let unreadChat = 0;
   const MENU_ITEMS = [
     { id: 'status', icon: '🧑', label: 'Basic Info', toggle: 'status' },
+    { id: 'stats', icon: '💪', label: 'Stats / อัพสเตตัส', toggle: 'stats' },
     { id: 'inventory', icon: '🎒', label: 'Inventory', toggle: 'inventory' },
     { id: 'cart', icon: '🛒', label: 'Pushcart' },
     { id: 'skills', icon: '📖', label: 'Skills', toggle: 'skills' },
@@ -1752,7 +1753,7 @@
     { id: 'woe', icon: '🏰', label: 'Guild Castle' },
     { id: 'boss', icon: '👹', label: 'Boss' },
   ];
-  const UI_TOGGLE_TARGETS = { status: 'status-window', map: 'minimap-window', chat: 'chat-box', hotbar: 'hotbar', debug: 'hud', inventory: 'inv-window', skills: 'skills-window' };
+  const UI_TOGGLE_TARGETS = { status: 'status-window', stats: 'stat-window', map: 'minimap-window', chat: 'chat-box', hotbar: 'hotbar', debug: 'hud', inventory: 'inv-window', skills: 'skills-window' };
 
   function applyUiToggles() {
     for (const k of Object.keys(UI_TOGGLE_TARGETS)) {
@@ -1764,7 +1765,7 @@
     if (uiToggles.skills) renderSkillsWindow();
     if (uiToggles.chat) unreadChat = 0;
     updateMenuBadges();
-    positionLeftTools();
+    positionStatWindow();
   }
 
   function setMenuBadge(id, text, bg) {
@@ -1783,7 +1784,7 @@
     const st = player.stats;
     const statPts = Math.max(0, (player.baseStats && player.baseStats.point) || (st && st.statusPoint) || 0);
     const skillPts = Math.max(0, (st && st.skillPoint) || 0);
-    setMenuBadge('status', statPts > 0 ? (statPts > 99 ? '99+' : String(statPts)) : '', '#2f9e4f');
+    setMenuBadge('stats', statPts > 0 ? (statPts > 99 ? '99+' : String(statPts)) : '', '#2f9e4f');
     setMenuBadge('skills', skillPts > 0 ? (skillPts > 99 ? '99+' : String(skillPts)) : '', '#2f6fd0');
     const fabBadge = document.getElementById('menu-fab-badge');
     if (fabBadge) {
@@ -1852,11 +1853,12 @@
   function setUiToggle(key, on, persist) {
     if (!(key in uiToggles)) return;
     uiToggles[key] = !!on;
-    if (on && (key === 'status' || key === 'skills')) {
-      // On phones the windows are bottom sheets — keep only one of Status/Skills open at a time.
+    if (on && (key === 'status' || key === 'skills' || key === 'stats')) {
+      // On phones the windows are bottom sheets — keep only one of Status/Skills/Stats open at a time.
       const mobileLike = !!(window.matchMedia && window.matchMedia('(max-width: 900px), (pointer: coarse)').matches);
-      const other = key === 'status' ? 'skills' : 'status';
-      if (mobileLike && uiToggles[other]) uiToggles[other] = false;
+      if (mobileLike) {
+        for (const other of ['status', 'skills', 'stats']) if (other !== key && uiToggles[other]) uiToggles[other] = false;
+      }
     }
     // toggles are session-only; the next game entry starts from DEFAULT_UI_TOGGLES
     applyUiToggles();
@@ -1946,14 +1948,14 @@
         win.classList.remove('ui-dragging');
         try { handle.releasePointerCapture(drag.pointerId); } catch (_) {}
         drag = null;
-        positionLeftTools();
+        positionStatWindow();
       };
       handle.addEventListener('pointerup', finish);
       handle.addEventListener('pointercancel', finish);
       handle.addEventListener('dblclick', (e) => {
         if (e.target.closest('button, input, a, select')) return;
         resetWindowPos(win);
-        positionLeftTools();
+        positionStatWindow();
       });
     });
     try { localStorage.removeItem(DRAG_POS_KEY); } catch (_) {}
@@ -1970,7 +1972,7 @@
         }
       }
       autoStatusCompact();
-      positionLeftTools();
+      positionStatWindow();
     });
   }
 
@@ -1981,6 +1983,7 @@
     };
     bindClose('hud-close', () => setUiToggle('debug', false));
     bindClose('status-close', () => setUiToggle('status', false));
+    bindClose('stat-close', () => setUiToggle('stats', false));
     bindClose('minimap-close', () => setUiToggle('map', false));
     bindClose('chat-close', () => setUiToggle('chat', false));
     bindClose('hotbar-close', () => setUiToggle('hotbar', false));
@@ -1991,21 +1994,12 @@
     bindClose('warp-title-close', () => closeWarpPicker());
   }
 
-  function initLeftTools() {
-    const resetBtn = document.getElementById('btn-reset-layout');
-    if (resetBtn) resetBtn.addEventListener('click', () => {
-      resetAllWindowPositions();
-      addChatMessage('รีเซ็ตตำแหน่งหน้าต่าง UI เรียบร้อย', 'sys');
-    });
-  }
-
   function initGameUI() {
     if (uiInitialized) return;
     uiInitialized = true;
     initMenuPopup();
     initDraggableWindows();
     initWindowCloseButtons();
-    initLeftTools();
     initExitConfirm();
     initStatusCollapse();
     initHotbarDrag();
@@ -2019,7 +2013,7 @@
     setMinimapZoom(minimapZoom);
     renderStatusWindow();
     autoStatusCompact();
-    requestAnimationFrame(() => { autoStatusCompact(); positionLeftTools(); });
+    requestAnimationFrame(() => { autoStatusCompact(); positionStatWindow(); });
 
     if (chatInputEl) {
       chatInputEl.addEventListener('keydown', (e) => {

@@ -416,6 +416,12 @@
   #status-window.compact .status-derived,
   #status-window.compact #status-weapon-row { display:none; }
 
+  /* stat allocation window (MENU -> Stats): default below Basic Info */
+  #stat-window { left:12px; top:var(--stat-win-top, 376px); width:286px; z-index:12; }
+  #stat-window .status-body { padding:9px 10px 8px; }
+  #stat-window .status-stats { margin-top:0; }
+  #stat-window .status-pts { margin-top:8px; }
+
   /* debug chip (top-left) */
   #hud {
     position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:13;
@@ -640,8 +646,7 @@
   .ro-mini-btn:hover { filter:brightness(1.2); }
   .ro-mini-btn.danger { color:#ffc2b8; border-color:#7a4a3a; background:linear-gradient(180deg,#3d241d,#21120e); }
 
-  /* left-side quick actions (reset position / exit game) */
-  #left-tools { position:fixed; left:12px; top:505px; z-index:13; display:flex; align-items:center; gap:6px; }
+  /* buttons (reused by exit-game confirmation modal) */
   .left-tool-btn {
     height:32px; padding:0 10px; display:flex; align-items:center; gap:5px; border-radius:6px;
     border:1px solid #8a7446; background:linear-gradient(180deg,#3d2f1c,#1e1710); color:#f6e4b4;
@@ -836,7 +841,6 @@
     #menu-fab { right:12px !important; left:auto !important; top:auto !important; bottom:calc(16px + env(safe-area-inset-bottom)) !important; width:64px; height:64px; z-index:60; display:flex !important; }
     #hud { left:8px; top:calc(8px + env(safe-area-inset-top)); transform:none; max-width:calc(100vw - 16px); padding:6px 28px 6px 8px; font-size:11px; }
     #hud details { display:none; }
-    #left-tools { left:8px !important; top:calc(56px + env(safe-area-inset-top)) !important; bottom:auto !important; z-index:9; }
     .left-tool-btn { height:30px; padding:0 7px; font-size:10.5px; gap:3px; }
     .ro-close-btn { width:30px; height:30px; font-size:14px; }
     .hud-close { width:24px; height:24px; font-size:12px; }
@@ -868,7 +872,7 @@
     .bot-fab.settings { width:42px; height:42px; }
     #menu-popup { left:8px !important; right:8px !important; top:auto !important; bottom:calc(8px + env(safe-area-inset-bottom)) !important; width:auto !important; max-height:62vh; overflow:auto; transform:none !important; }
     .menu-grid { grid-template-columns:repeat(4, minmax(0,1fr)); }
-    #inv-window, #skills-window, #storage-window, #shop-window, #bot-window, #warp-picker, #status-window {
+    #inv-window, #skills-window, #storage-window, #shop-window, #bot-window, #warp-picker, #status-window, #stat-window {
       left:8px !important; right:8px !important; top:auto !important; bottom:calc(88px + env(safe-area-inset-bottom)) !important;
       width:auto !important; max-width:none !important; max-height:calc(100vh - 180px); overflow:auto; transform:none !important;
     }
@@ -1097,11 +1101,6 @@
     <button type="button" id="hud-close" class="ro-close-btn hud-close" title="ปิด HUD" aria-label="ปิด HUD">✕</button>
   </div>
 
-  <!-- left-side quick action -->
-  <div id="left-tools" aria-label="ปุ่มลัดด้านซ้าย">
-    <button type="button" id="btn-reset-layout" class="left-tool-btn" title="รีเซ็ตตำแหน่งหน้าต่างทั้งหมด">↺ รีเซ็ตตำแหน่ง</button>
-  </div>
-
   <!-- minimap window (top-right) -->
   <div id="minimap-window" class="ro-window">
     <div class="ro-title ro-drag-handle">
@@ -1202,6 +1201,41 @@
         <div class="exp-head job"><span>Job EXP</span><span class="exp-pct" id="status-job-exp-pct">0.0%</span></div>
         <div class="ro-bar exp-job"><i id="status-job-exp-bar"></i><span id="status-job-exp-text">0 / 0</span></div>
       </div>
+      <div class="status-meta status-zeny-row" style="margin-top:3px">
+        <span>Zeny <b id="status-zeny">0</b></span>
+        <span id="status-map">—</span>
+      </div>
+      <div class="status-derived">
+        <span>ATK<b id="status-atk">—</b></span>
+        <span>MATK<b id="status-matk">—</b></span>
+        <span>DEF<b id="status-def">—</b></span>
+        <span>MDEF<b id="status-mdef">—</b></span>
+        <span>HIT<b id="status-hit">—</b></span>
+        <span>FLEE<b id="status-flee">—</b></span>
+        <span>CRIT<b id="status-crit">—</b></span>
+        <span>ASPD<b id="status-aspd">—</b></span>
+      </div>
+      <div class="status-meta" id="status-weapon-row" style="margin-top:3px">
+        <span id="status-weapon">อาวุธ: —</span>
+      </div>
+    </div>
+    <div class="status-footer">
+      <button class="ro-mini-btn" id="btn-chat-focus" title="โฟกัสช่องแชท">Chat</button>
+      <button class="ro-mini-btn" id="btn-toggle-hud" title="ซ่อน/แสดง debug">Debug</button>
+      <button class="ro-mini-btn danger" id="btn-game-logout">Logout</button>
+    </div>
+  </div>
+
+  <!-- stat allocation window (MENU -> Stats); separated from Basic Info -->
+  <div id="stat-window" class="ro-window ui-off">
+    <div class="ro-title ro-drag-handle">
+      <span>Stats</span>
+      <span class="ro-title-actions">
+        <span class="ro-title-badge">อัพสเตตัส</span>
+        <button type="button" id="stat-close" class="ro-close-btn" title="ปิด Stats" aria-label="ปิด Stats">✕</button>
+      </span>
+    </div>
+    <div class="status-body">
       <div class="status-stats" id="status-stats">
         <div class="stat-cell" data-stat="str">
           <span class="stat-k">STR</span><b class="stat-v" id="stat-str">1</b><span class="stat-bonus" id="stat-str-bonus"></span><span class="stat-cost" id="stat-str-cost"></span>
@@ -1232,28 +1266,6 @@
         <span>Stat Pt <b id="stat-point">0</b></span>
         <span>Skill Pt <b id="skill-point">0</b></span>
       </div>
-      <div class="status-meta status-zeny-row" style="margin-top:3px">
-        <span>Zeny <b id="status-zeny">0</b></span>
-        <span id="status-map">—</span>
-      </div>
-      <div class="status-derived">
-        <span>ATK<b id="status-atk">—</b></span>
-        <span>MATK<b id="status-matk">—</b></span>
-        <span>DEF<b id="status-def">—</b></span>
-        <span>MDEF<b id="status-mdef">—</b></span>
-        <span>HIT<b id="status-hit">—</b></span>
-        <span>FLEE<b id="status-flee">—</b></span>
-        <span>CRIT<b id="status-crit">—</b></span>
-        <span>ASPD<b id="status-aspd">—</b></span>
-      </div>
-      <div class="status-meta" id="status-weapon-row" style="margin-top:3px">
-        <span id="status-weapon">อาวุธ: —</span>
-      </div>
-    </div>
-    <div class="status-footer">
-      <button class="ro-mini-btn" id="btn-chat-focus" title="โฟกัสช่องแชท">Chat</button>
-      <button class="ro-mini-btn" id="btn-toggle-hud" title="ซ่อน/แสดง debug">Debug</button>
-      <button class="ro-mini-btn danger" id="btn-game-logout">Logout</button>
     </div>
   </div>
 
