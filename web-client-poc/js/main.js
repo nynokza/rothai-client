@@ -607,9 +607,9 @@
   let attackChaseNextAt = 0;
   let playerAttackAnimT0 = 0;
   let playerAttackAnimDur = 0;
-  let playerAttackHoldUntil = 0;   // after final swing: hold the last attack frame (infinite after a kill)
-  let playerAttackHoldActive = false;
-  const POST_KILL_ATTACK_HOLD_MS = 800; // brief hold when target only vanished from view (not killed)
+  let playerCombatStance = false; // ready-fight pose while a monster is engaged or nearby (hysteresis for enter/exit)
+  const COMBAT_NEARBY_ENTER = 9.5; // cells: enter ready-fight when a live monster is this close
+  const COMBAT_NEARBY_EXIT = 12.5; // cells: leave ready-fight once no live monster is this close
   let lastMouseX = 0, lastMouseY = 0;
 
   // sprite pixel -> world units (3D billboard scale)
@@ -2128,6 +2128,7 @@
     resetStorageState();
     resetSkillsState();
     clearAttackState();
+    playerCombatStance = false;
     floatTexts.length = 0;
     mapWarps = [];
     hoverWarp = null;
@@ -2318,7 +2319,7 @@
   function npcTalk(e) {
     if (!e || !roMapGw || roMapGw.state !== 'open') return;
     cancelAutoWalk('npc talk');
-    cancelAttackPoseHold();
+    resetAttackAnimation();
     player.path = [];
     player.moving = false;
     player.target = null;
@@ -2334,7 +2335,7 @@
     warpInProgress = true;
     cancelAutoWalk('server warp');
     npcDialogReset();
-    cancelAttackPoseHold();
+    resetAttackAnimation();
     const mapId = String(w.map || '').replace(/\.gat$/i, '').trim();
     clearEntities();
     player.path = [];
@@ -2600,7 +2601,7 @@
     setProgress(0.92, 'เตรียมตัวละคร…');
     await nextFrame();
 
-    cancelAttackPoseHold();
+    resetAttackAnimation();
     player.path = [];
     player.moving = false;
     player.target = null;
@@ -3862,7 +3863,7 @@
     if ((sk.level | 0) <= 0) { addChatMessage('ยังไม่ได้เรียน ' + sk.name + ' — กดอัปเลเวลในหน้าต่าง Skills ก่อน', 'error'); return; }
     if (!roMapGw || roMapGw.state !== 'open' || typeof ROProtocol === 'undefined') { addChatMessage('ยังไม่ได้เชื่อมต่อ map server', 'error'); return; }
     const lv = sk.level | 0;
-    cancelAttackPoseHold();
+    resetAttackAnimation();
     roMapGw.sendBinary(ROProtocol.buildCZUseSkill(lv, sk.id, targetId >>> 0));
     roLog('CZ_USE_SKILL 0x0438 lv=' + lv + ' id=' + sk.id + ' target=' + targetId + ' "' + sk.name + '"');
   }
@@ -3871,7 +3872,7 @@
     if ((sk.level | 0) <= 0) { addChatMessage('ยังไม่ได้เรียน ' + sk.name + ' — กดอัปเลเวลในหน้าต่าง Skills ก่อน', 'error'); return; }
     if (!roMapGw || roMapGw.state !== 'open' || typeof ROProtocol === 'undefined') { addChatMessage('ยังไม่ได้เชื่อมต่อ map server', 'error'); return; }
     const lv = sk.level | 0;
-    cancelAttackPoseHold();
+    resetAttackAnimation();
     roMapGw.sendBinary(ROProtocol.buildCZUseSkillToGround(lv, sk.id, x & 0xffff, y & 0xffff));
     roLog('CZ_USE_SKILL_TOGROUND 0x0366 lv=' + lv + ' id=' + sk.id + ' x=' + x + ' y=' + y + ' "' + sk.name + '"');
   }
@@ -3904,7 +3905,8 @@
     if (playerDead) return;
     playerDead = true;
     stopBotOnDeath();
-    cancelAttackPoseHold();
+    resetAttackAnimation();
+    playerCombatStance = false;
     attackTargetAid = null; attackChase = false; attackTargetSince = 0;
     cancelAutoWalk('death');
     player.path = []; player.moving = false; player.target = null;
@@ -4119,41 +4121,33 @@
   function isMonsterEntity(e) {
     return !!e && e.objecttype === 5;
   }
-  // Frozen animTime for the last frame of an attack action (used during the post-kill pose hold).
-  function attackPoseHoldAnimTime(actionIndex) {
-    const sets = playerSpriteSets(player.stats && player.stats.sex, player.stats && player.stats.style, player.stats && player.stats.hairColor, player.stats && player.stats.job);
-    for (const set of sets) {
-      try {
-        const compiled = compileAction(set, actionIndex);
-        if (compiled && compiled.frames.length) return Math.max(0, compiled.delay) * (compiled.frames.length - 1);
-      } catch (_) {}
+  function isAliveMonster(e) {
+    return isMonsterEntity(e) && !(e.maxhp > 0 && e.hp === 0);
+  }
+  // true while any live monster is within maxDist cells (used for the ready-fight stance after attacking)
+  function hasNearbyMonster(maxDist) {
+    const lim = maxDist * maxDist;
+    for (const e of entities.values()) {
+      if (!isAliveMonster(e)) continue;
+      const dx = e.x - player.x, dy = e.y - player.y;
+      if (dx * dx + dy * dy <= lim) return true;
     }
-    return 0;
+    return false;
   }
 
-  // Cancels any attack swing / held final attack frame (used when another action interrupts it).
-  function cancelAttackPoseHold() {
+  // Cancels any current attack swing (used when another action interrupts it).
+  function resetAttackAnimation() {
     playerAttackAnimT0 = 0; playerAttackAnimDur = 0;
-    playerAttackHoldUntil = 0; playerAttackHoldActive = false;
   }
 
-  function clearAttackState(keepAnim, holdPose) {
+  function clearAttackState(keepAnim) {
     attackTargetAid = null;
     attackTargetSince = 0;
     attackChase = false;
     attackChaseNextAt = 0;
-    // keepAnim = target died/vanished: let the last swing finish first.
-    // holdPose = target was killed: freeze on the final attack frame until move / new attack / sit / death / warp.
-    if (keepAnim) {
-      if (playerAttackAnimT0 > 0) {
-        const base = Math.max(playerAttackAnimT0 + playerAttackAnimDur, performance.now());
-        playerAttackHoldUntil = holdPose
-          ? Infinity
-          : Math.max(playerAttackHoldUntil, base + POST_KILL_ATTACK_HOLD_MS);
-      }
-    } else {
-      cancelAttackPoseHold();
-    }
+    // keepAnim = target died/vanished: let the last swing finish first; frame loop then picks
+    // ready-fight (if monsters remain nearby) or normal idle
+    if (!keepAnim) resetAttackAnimation();
   }
   // S->C 0x0139 ZC_ATTACK_FAILURE_FOR_DISTANCE: the server refuses an attack because the target is out of
   // range (rAthena clif_movetoattack) and expects the CLIENT to walk toward the target, then attack again.
@@ -4244,8 +4238,7 @@
     const srcSpeed = Math.max(120, Math.min(600, a.srcSpeed || 240));
     const dmgSpeed = Math.max(120, Math.min(600, a.dmgSpeed || 240));
     if (srcIsSelf) {
-      if (playerAttackHoldActive) player.animTime = 0;
-      cancelAttackPoseHold();
+      resetAttackAnimation();
       playerAttackAnimT0 = now;
       playerAttackAnimDur = equipState.weapon
         ? Math.min(960, Math.max(700, dmgSpeed + 420))
@@ -4268,7 +4261,7 @@
       const sitting = kind === 2;
       if (srcIsSelf) {
         playerSitting = sitting;
-        if (sitting) { cancelAttackPoseHold(); player.moving = false; player.path = []; player.target = null; }
+        if (sitting) { resetAttackAnimation(); player.moving = false; player.path = []; player.target = null; }
         else { bot.nextMoveAt = 0; bot.resting = false; }
         roLog('self ' + (sitting ? 'sit down' : 'stand up') + ' (ZC_NOTIFY_ACT type=' + kind + ')');
         if (bot.windowOpen) updateBotStatusLine();
@@ -5512,12 +5505,12 @@
     }
 
     if (player.moving) {
-      // any movement cancels the held final attack pose so it does not return when walking stops
-      if (playerAttackAnimT0 > 0 || playerAttackHoldUntil > 0 || playerAttackHoldActive) cancelAttackPoseHold();
+      // any movement stops an attack swing so it does not resume when walking stops
+      if (playerAttackAnimT0 > 0) resetAttackAnimation();
       updatePlayer(dt);
     } else {
-      if (playerSitting) cancelAttackPoseHold();
-      if (!playerAttackHoldActive) player.animTime += dt * 1000;
+      if (playerSitting) resetAttackAnimation();
+      player.animTime += dt * 1000;
       if (autoWalk && !autoWalk.awaiting && !autoWalk.resumeQueued) {
         autoWalk.resumeQueued = true;
         setTimeout(() => { if (autoWalk) { autoWalk.resumeQueued = false; autoWalkStep(); } }, 40);
@@ -5528,27 +5521,23 @@
       const psdir = cameraSpriteDirFromWorldDir(player.dir, camera.yaw);
       const attackEnd = playerAttackAnimT0 + playerAttackAnimDur;
       const attacking = !player.moving && playerAttackAnimT0 > 0 && now < attackEnd;
-      const attackHold = !player.moving && playerAttackAnimT0 > 0 && !attacking && now < playerAttackHoldUntil;
       const hasWeapon = !!equipState.weapon;
       const targetEnt = attackTargetAid != null ? entities.get(attackTargetAid) : null;
-      const inCombat = !!(targetEnt && isMonsterEntity(targetEnt));
+      // in combat: active target/chase, or any live monster nearby (enter/exit radius hysteresis)
+      const nearRange = playerCombatStance ? COMBAT_NEARBY_EXIT : COMBAT_NEARBY_ENTER;
+      const inCombat = !!(isAliveMonster(targetEnt) || attackChase || hasNearbyMonster(nearRange));
+      playerCombatStance = inCombat;
       // PC ACT layout: 0..7 idle, 8..15 walk, 32..39 ready-fight (holds weapon), 40..47 attack1 (unarmed),
       // 64..71 die, 80..87 attack2 (real weapon swing — weapon sprite files only draw in 32..39 & 80..87)
       let desired;
       if (playerDead) desired = 64 + psdir;
       else if (player.moving) desired = 8 + psdir;
       else if (playerSitting) desired = 16 + psdir;
-      else if (attacking || attackHold) desired = (hasWeapon ? 80 : 40) + psdir;
-      else if (inCombat) desired = (hasWeapon ? 32 : 0) + psdir; // ready-fight only while a live target is engaged
+      else if (attacking) desired = (hasWeapon ? 80 : 40) + psdir;
+      else if (inCombat) desired = (hasWeapon ? 32 : 0) + psdir; // ready-fight after the swing while monsters are near
       else desired = psdir; // out of combat: normal standing idle (0..7)
       const poseChanged = desired !== player.actionIndex;
       if (poseChanged) { player.actionIndex = desired; player.animTime = 0; }
-      if (attackHold) {
-        if (!playerAttackHoldActive || poseChanged) player.animTime = attackPoseHoldAnimTime(desired);
-        playerAttackHoldActive = true;
-      } else {
-        playerAttackHoldActive = false;
-      }
     }
     updateEntities(dt);
     if (attackTargetAid != null && !entities.has(attackTargetAid)) clearAttackState(true);
@@ -6219,9 +6208,9 @@
               if (entities.delete(v.gid)) roLog('unit vanish aid=' + v.gid + ' type=' + v.type);
               if (attackTargetAid != null && v.gid === attackTargetAid) {
                 const wasDead = v.type === 1;
-                // killed: let the final swing finish, then hold the attack pose until the player moves/attacks/sits;
-                // vanished without dying (out of sight): only hold briefly before idle
-                clearAttackState(true, wasDead);
+                // target died or left view: let the final swing finish, then the frame loop
+                // shows ready-fight if monsters are still near or returns to idle
+                clearAttackState(true);
                 if (wasDead) addChatMessage('มอนสเตอร์ถูกกำจัด!', 'sys');
                 updatePlayerHud();
               }
