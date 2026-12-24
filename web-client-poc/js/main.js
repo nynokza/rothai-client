@@ -5805,10 +5805,14 @@
   }
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', e => { pointerDown = false; dragging = false; canvas.classList.remove('dragging'); });
+  // Camera zoom limits: default dist = 11.5; cap zoom-out at 20 (~1.75x default) so the view never shrinks too far.
+  const CAMERA_DIST_MIN = 3.5;
+  const CAMERA_DIST_MAX = 20;
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    const factor = Math.exp(e.deltaY * 0.001);
-    camera.dist = Math.min(70, Math.max(3.5, camera.dist * factor));
+    const step = Math.max(-0.25, Math.min(0.25, e.deltaY * 0.001));
+    const factor = Math.exp(step);
+    camera.dist = Math.min(CAMERA_DIST_MAX, Math.max(CAMERA_DIST_MIN, camera.dist * factor));
   }, { passive: false });
   canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (pendingSkillUse != null) cancelPendingSkill(); });
   // --- B1: WebSocket gateway integration (mock handshake + binary echo test) ---
