@@ -1897,6 +1897,12 @@
         resetAllWindowPositions();
         addChatMessage('รีเซ็ตตำแหน่งหน้าต่าง UI เรียบร้อย', 'sys');
       });
+      const exitBtn = document.getElementById('menu-exit-game');
+      if (exitBtn) exitBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closePopup();
+        showExitConfirm();
+      });
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !popup.classList.contains('hidden')) {
           e.stopPropagation();
@@ -1991,8 +1997,6 @@
       resetAllWindowPositions();
       addChatMessage('รีเซ็ตตำแหน่งหน้าต่าง UI เรียบร้อย', 'sys');
     });
-    const quitBtn = document.getElementById('btn-game-quit');
-    if (quitBtn) quitBtn.addEventListener('click', () => showExitConfirm());
   }
 
   function initGameUI() {
