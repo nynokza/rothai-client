@@ -607,6 +607,9 @@
   let attackChaseNextAt = 0;
   let playerAttackAnimT0 = 0;
   let playerAttackAnimDur = 0;
+  let playerAttackHoldUntil = 0;   // after final swing: hold last attack frame briefly before idle
+  let playerAttackHoldActive = false;
+  const POST_KILL_ATTACK_HOLD_MS = 800;
   let lastMouseX = 0, lastMouseY = 0;
 
   // sprite pixel -> world units (3D billboard scale)
@@ -3909,6 +3912,7 @@
     playerDead = true;
     stopBotOnDeath();
     playerAttackAnimT0 = 0; playerAttackAnimDur = 0;
+    playerAttackHoldUntil = 0; playerAttackHoldActive = false;
     attackTargetAid = null; attackChase = false; attackTargetSince = 0;
     cancelAutoWalk('death');
     player.path = []; player.moving = false; player.target = null;
@@ -4123,13 +4127,33 @@
   function isMonsterEntity(e) {
     return !!e && e.objecttype === 5;
   }
+  // Frozen animTime for the last frame of an attack action (used during the post-kill pose hold).
+  function attackPoseHoldAnimTime(actionIndex) {
+    const sets = playerSpriteSets(player.stats && player.stats.sex, player.stats && player.stats.style, player.stats && player.stats.hairColor, player.stats && player.stats.job);
+    for (const set of sets) {
+      try {
+        const compiled = compileAction(set, actionIndex);
+        if (compiled && compiled.frames.length) return Math.max(0, compiled.delay) * (compiled.frames.length - 1);
+      } catch (_) {}
+    }
+    return 0;
+  }
+
   function clearAttackState(keepAnim) {
     attackTargetAid = null;
     attackTargetSince = 0;
     attackChase = false;
     attackChaseNextAt = 0;
-    // keepAnim = target just died: let the last attack swing finish before returning to idle
-    if (!keepAnim) { playerAttackAnimT0 = 0; playerAttackAnimDur = 0; }
+    // keepAnim = target just died: let the last swing finish, then hold the attack pose briefly before idle
+    if (keepAnim) {
+      if (playerAttackAnimT0 > 0) {
+        const base = Math.max(playerAttackAnimT0 + playerAttackAnimDur, performance.now());
+        playerAttackHoldUntil = Math.max(playerAttackHoldUntil, base + POST_KILL_ATTACK_HOLD_MS);
+      }
+    } else {
+      playerAttackAnimT0 = 0; playerAttackAnimDur = 0;
+      playerAttackHoldUntil = 0; playerAttackHoldActive = false;
+    }
   }
   // S->C 0x0139 ZC_ATTACK_FAILURE_FOR_DISTANCE: the server refuses an attack because the target is out of
   // range (rAthena clif_movetoattack) and expects the CLIENT to walk toward the target, then attack again.
@@ -4220,6 +4244,9 @@
     const srcSpeed = Math.max(120, Math.min(600, a.srcSpeed || 240));
     const dmgSpeed = Math.max(120, Math.min(600, a.dmgSpeed || 240));
     if (srcIsSelf) {
+      if (playerAttackHoldActive) player.animTime = 0;
+      playerAttackHoldUntil = 0;
+      playerAttackHoldActive = false;
       playerAttackAnimT0 = now;
       playerAttackAnimDur = equipState.weapon
         ? Math.min(960, Math.max(700, dmgSpeed + 420))
@@ -5631,7 +5658,7 @@
 
     if (player.moving) updatePlayer(dt);
     else {
-      player.animTime += dt * 1000;
+      if (!playerAttackHoldActive) player.animTime += dt * 1000;
       if (autoWalk && !autoWalk.awaiting && !autoWalk.resumeQueued) {
         autoWalk.resumeQueued = true;
         setTimeout(() => { if (autoWalk) { autoWalk.resumeQueued = false; autoWalkStep(); } }, 40);
@@ -5640,7 +5667,9 @@
     // sprite facing follows the camera orbit angle (keeps walking/standing direction visually correct)
     {
       const psdir = cameraSpriteDirFromWorldDir(player.dir, camera.yaw);
-      const attacking = !player.moving && playerAttackAnimT0 > 0 && (now - playerAttackAnimT0) < playerAttackAnimDur;
+      const attackEnd = playerAttackAnimT0 + playerAttackAnimDur;
+      const attacking = !player.moving && playerAttackAnimT0 > 0 && now < attackEnd;
+      const attackHold = !player.moving && playerAttackAnimT0 > 0 && !attacking && now < playerAttackHoldUntil;
       const hasWeapon = !!equipState.weapon;
       const targetEnt = attackTargetAid != null ? entities.get(attackTargetAid) : null;
       const inCombat = !!(targetEnt && isMonsterEntity(targetEnt));
@@ -5650,10 +5679,17 @@
       if (playerDead) desired = 64 + psdir;
       else if (player.moving) desired = 8 + psdir;
       else if (playerSitting) desired = 16 + psdir;
-      else if (attacking) desired = (hasWeapon ? 80 : 40) + psdir;
+      else if (attacking || attackHold) desired = (hasWeapon ? 80 : 40) + psdir;
       else if (inCombat) desired = (hasWeapon ? 32 : 0) + psdir; // ready-fight only while a live target is engaged
       else desired = psdir; // out of combat: normal standing idle (0..7)
-      if (desired !== player.actionIndex) { player.actionIndex = desired; player.animTime = 0; }
+      const poseChanged = desired !== player.actionIndex;
+      if (poseChanged) { player.actionIndex = desired; player.animTime = 0; }
+      if (attackHold) {
+        if (!playerAttackHoldActive || poseChanged) player.animTime = attackPoseHoldAnimTime(desired);
+        playerAttackHoldActive = true;
+      } else {
+        playerAttackHoldActive = false;
+      }
     }
     updateEntities(dt);
     if (attackTargetAid != null && !entities.has(attackTargetAid)) clearAttackState(true);
