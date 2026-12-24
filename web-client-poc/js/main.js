@@ -1458,13 +1458,6 @@
         mctx.beginPath(); mctx.arc(wx, wy, r + 4, 0, Math.PI * 2); mctx.stroke();
       }
     }
-    if (player.target) {
-      const tx = (player.target.x / worldW) * W;
-      const ty = (player.target.y / worldH) * H;
-      mctx.strokeStyle = player.target.ok ? 'rgba(126,224,255,.95)' : 'rgba(255,107,107,.95)';
-      mctx.lineWidth = 2;
-      mctx.beginPath(); mctx.arc(tx, ty, 4, 0, Math.PI * 2); mctx.stroke();
-    }
     const pulse = 9 + Math.sin(now * 4) * 1.8;
     mctx.strokeStyle = 'rgba(255,236,150,.55)';
     mctx.lineWidth = 2;
@@ -4604,104 +4597,6 @@
     }
   }
 
-  // --- equipped gear visuals on the player sprite (weapon / shield / armor / hat) ---
-  // Drawn as pixel-art overlays in the same sprite space as the body layer; picks shape & colour from the
-  // server-driven equipState (ZC_REQ_WEAR_EQUIP_ACK / ZC_REQ_TAKEOFF_EQUIP_ACK / spawn look).
-  function drawPlayerEquipment(sx, sy, sc, L, hasRealWeapon) {
-    const dpr = window.devicePixelRatio || 1;
-    const cx = sx + L.pos[0] * sc, cy = sy + L.pos[1] * sc;
-    const x0 = cx - (L.fw / 2) * sc, y0 = cy - (L.fh / 2) * sc;
-    const w = L.fw * sc, h = L.fh * sc;
-    if (!(w > 4 && h > 4)) return;
-    const weapon = equipState.weapon, shield = equipState.shield, armor = equipState.armor, hat = equipState.head;
-    if (!weapon && !shield && !armor && !hat) return;
-    ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (L.mirror) { ctx.translate(cx * 2, 0); ctx.scale(-1, 1); }
-    ctx.imageSmoothingEnabled = false;
-    // fill a rect given in fractions of the body-layer rect (with dark outline)
-    const R = (fx, fy, fw, fh, color, outline) => {
-      const rx = Math.round(x0 + w * fx), ry = Math.round(y0 + h * fy), rw = Math.max(1, Math.round(w * fw)), rh = Math.max(1, Math.round(h * fh));
-      if (outline) { ctx.fillStyle = outline; ctx.fillRect(rx - 1, ry - 1, rw + 2, rh + 2); }
-      ctx.fillStyle = color; ctx.fillRect(rx, ry, rw, rh);
-    };
-    const circle = (fx, fy, fw, fh, color, outline) => {
-      const ex = x0 + w * fx, ey = y0 + h * fy, rx = w * fw, ry = h * fh;
-      ctx.beginPath(); ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
-      if (outline) { ctx.lineWidth = 2; ctx.strokeStyle = outline; ctx.stroke(); }
-      ctx.fillStyle = color; ctx.fill();
-    };
-    const OL = 'rgba(22,16,10,0.9)';
-    const gold = '#ecc35a';
-    // ---- armor / clothes: shoulder pads + belt + buckle (colour from equipped armor item) ----
-    if (armor) {
-      const nm = (itemDisplayName(armor) || '').toLowerCase();
-      const col = /cotton/.test(nm) ? '#e9e6dc' : /adventurer/.test(nm) ? '#a3804f' : /leather|suit/.test(nm) ? '#8d6a45' : '#7fa3c7';
-      const dark = /cotton/.test(nm) ? '#b8b3a4' : '#5a4630';
-      R(0.285, 0.335, 0.115, 0.040, col, OL); R(0.600, 0.335, 0.115, 0.040, col, OL); // shoulder pads
-      R(0.300, 0.500, 0.400, 0.030, dark, OL); // belt
-      R(0.470, 0.497, 0.062, 0.036, '#f0c75e', OL); // buckle
-    }
-    // ---- weapon (shape by weapon category) — skipped when the real weapon sprite is drawn ----
-    if (weapon && !hasRealWeapon) {
-      const wc = weaponCategoryInfo(weapon);
-      const cat = wc ? wc.en : '1hSword';
-      const hx = 0.70, hy = 0.545; // hand anchor (fractions)
-      const steel = '#dbe4ee', steelDk = '#8fa0b3', wood = '#8a6238';
-      if (cat === 'Bow') {
-        ctx.beginPath(); ctx.arc(x0 + w * (hx + 0.02), y0 + h * (hy - 0.14), h * 0.245, -Math.PI * 0.42, Math.PI * 0.42);
-        ctx.lineWidth = Math.max(2, w * 0.034); ctx.strokeStyle = OL; ctx.stroke();
-        ctx.lineWidth = Math.max(1.2, w * 0.022); ctx.strokeStyle = '#b98a4e'; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x0 + w * (hx + 0.02) + Math.cos(-Math.PI * 0.42) * h * 0.245, y0 + h * (hy - 0.14) + Math.sin(-Math.PI * 0.42) * h * 0.245);
-        ctx.lineTo(x0 + w * (hx + 0.02) + Math.cos(Math.PI * 0.42) * h * 0.245, y0 + h * (hy - 0.14) + Math.sin(Math.PI * 0.42) * h * 0.245); ctx.lineWidth = Math.max(1, w * 0.008); ctx.strokeStyle = '#e9e6dc'; ctx.stroke();
-      } else if (wc && (wc.en === 'Staff' || wc.en === '2hStaff')) {
-        R(hx - 0.022, hy - 0.40, 0.044, 0.46, wood, OL);
-        circle(hx, hy - 0.43, 0.060, 0.055, '#7fd0ff', OL);
-        circle(hx - 0.018, hy - 0.445, 0.018, 0.016, '#e8fbff', null);
-      } else if (wc && /Axe/.test(wc.en)) {
-        R(hx - 0.024, hy - 0.34, 0.048, 0.40, wood, OL);
-        ctx.beginPath(); ctx.moveTo(x0 + w * hx, y0 + h * (hy - 0.34)); ctx.quadraticCurveTo(x0 + w * (hx + 0.20), y0 + h * (hy - 0.36), x0 + w * (hx + 0.17), y0 + h * (hy - 0.20));
-        ctx.quadraticCurveTo(x0 + w * (hx + 0.09), y0 + h * (hy - 0.24), x0 + w * hx, y0 + h * (hy - 0.22)); ctx.closePath();
-        ctx.fillStyle = steel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OL; ctx.stroke();
-      } else if (wc && /(Mace|Club)/i.test(wc.en)) {
-        R(hx - 0.022, hy - 0.30, 0.044, 0.36, wood, OL);
-        circle(hx, hy - 0.335, 0.072, 0.066, steel, OL);
-        circle(hx - 0.022, hy - 0.355, 0.022, 0.020, '#f4f8fc', null);
-      } else if (wc && /Spear/.test(wc.en)) {
-        R(hx - 0.020, hy - 0.42, 0.040, 0.50, wood, OL);
-        ctx.beginPath(); ctx.moveTo(x0 + w * hx, y0 + h * (hy - 0.56)); ctx.lineTo(x0 + w * (hx + 0.055), y0 + h * (hy - 0.40)); ctx.lineTo(x0 + w * (hx - 0.055), y0 + h * (hy - 0.40)); ctx.closePath();
-        ctx.fillStyle = steel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OL; ctx.stroke();
-      } else {
-        // dagger / sword family
-        const short = cat === 'Dagger';
-        const len = short ? 0.23 : 0.40;
-        R(hx - 0.014, hy - 0.02, 0.028, 0.10, '#6b4a26', OL); // grip
-        R(hx - 0.060, hy - 0.035, 0.120, 0.030, gold, OL);    // crossguard
-        // blade (tapered tip)
-        ctx.beginPath(); ctx.moveTo(x0 + w * (hx - 0.022), y0 + h * (hy - 0.035)); ctx.lineTo(x0 + w * (hx + 0.022), y0 + h * (hy - 0.035)); ctx.lineTo(x0 + w * (hx + 0.022), y0 + h * (hy - 0.035 - len)); ctx.lineTo(x0 + w * hx, y0 + h * (hy - 0.035 - len - 0.045)); ctx.lineTo(x0 + w * (hx - 0.022), y0 + h * (hy - 0.035 - len)); ctx.closePath();
-        ctx.fillStyle = steel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OL; ctx.stroke();
-        R(hx - 0.004, hy - 0.035 - len, 0.008, len * 0.92, steelDk, null); // fuller
-      }
-    }
-    // ---- shield (left hand) ----
-    if (shield) {
-      circle(0.300, 0.560, 0.125, 0.145, '#aeb7c2', OL);
-      circle(0.300, 0.560, 0.096, 0.112, '#d5dce4', '#5d6672');
-      circle(0.300, 0.560, 0.040, 0.045, gold, '#7a5a1e');
-    }
-    // ---- hat / head gear ----
-    if (hat) {
-      const nm = (itemDisplayName(hat) || '').toLowerCase();
-      const straw = /hat|cap/.test(nm) ? '#e8c76a' : '#c9b08a';
-      const band = /hat|cap/.test(nm) ? '#a0522d' : '#5c4a6b';
-      circle(0.500, 0.128, 0.235, 0.050, straw, OL); // brim
-      R(0.405, 0.052, 0.190, 0.075, straw, OL);      // crown
-      R(0.405, 0.102, 0.190, 0.024, band, null);     // band
-      circle(0.500, 0.050, 0.090, 0.045, straw, OL); // top
-    }
-    ctx.restore();
-  }
-
   function drawCharacter(W, H) {
     const groundY = terrainHeightAt(player.x, player.y);
     const p = camera.project(player.x, groundY, player.y, W, H);
@@ -4711,19 +4606,8 @@
     const sc = SPRITE_SCALE_3D * p.pxPerUnit;
     if (!(sc > 0)) return;
 
-    // shadow on the ground plane
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.save();
-    ctx.globalAlpha = 0.35;
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.ellipse(sx, sy, 1.15 * p.pxPerUnit, 0.42 * p.pxPerUnit, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
     // body under, head over (default RO layer order); body + hair-style head set chosen by sex, style id & hair colour palette
     // head layers are anchored to the body's per-frame ACT position track so the neck stays attached during walk/attack
-    let bodyLayer = null;
     const playerSets = playerSpriteSets(player.stats && player.stats.sex, player.stats && player.stats.style, player.stats && player.stats.hairColor, player.stats && player.stats.job);
     const eqWeapon = equipState.weapon;
     if (eqWeapon) {
@@ -4731,12 +4615,10 @@
       if (wset) playerSets.push(wset);
     }
     const playerParts = collectCharacterParts(playerSets, player.actionIndex, player.animTime);
-    const hasRealWeapon = playerParts.some(p => p.set && p.set.isWeapon);
     for (const part of playerParts) {
       for (const layer of part.layers) {
         const fw = layer.canvas.width, fh = layer.canvas.height;
         if (!fw || !fh) continue;
-        if (!bodyLayer) bodyLayer = { pos: layer.pos, fw, fh, mirror: !!layer.mirror };
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.translate(sx + (layer.pos[0] + part.ox) * sc, sy + (layer.pos[1] + part.oy) * sc);
@@ -4747,42 +4629,9 @@
         ctx.restore();
       }
     }
-    // equipped weapon / shield / armor / hat overlay (follows the body layer's rect & mirroring)
-    if (bodyLayer) drawPlayerEquipment(sx, sy, sc, bodyLayer, hasRealWeapon);
     if (player.stats && player.stats.name) {
       drawNameTag(sx, sy + 0.28 * p.pxPerUnit, player.stats.name, '#ffffff');
     }
-  }
-
-  function drawTargetMarker(W, H) {
-    if (!player.target) return;
-    const dpr = window.devicePixelRatio || 1;
-    const tp = camera.project(player.target.x, terrainHeightAt(player.target.x, player.target.y), player.target.y, W, H);
-    if (!tp) return;
-    ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.strokeStyle = player.target.ok ? '#7ee0ff' : '#ff6b6b';
-    ctx.lineWidth = 2;
-    const r = Math.max(6, 0.75 * tp.pxPerUnit);
-    ctx.beginPath();
-    ctx.ellipse(tp.x, tp.y, r, r * 0.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(tp.x - r * 0.6, tp.y); ctx.lineTo(tp.x + r * 0.6, tp.y);
-    ctx.moveTo(tp.x, tp.y - r * 0.3); ctx.lineTo(tp.x, tp.y + r * 0.3);
-    ctx.stroke();
-
-    if (player.target.ok && player.path.length) {
-      ctx.fillStyle = 'rgba(126, 224, 255, .55)';
-      for (const wp of player.path) {
-        const pp = camera.project(wp[0], terrainHeightAt(wp[0], wp[1]), wp[1], W, H);
-        if (!pp) continue;
-        ctx.beginPath();
-        ctx.arc(pp.x, pp.y, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.restore();
   }
 
   // ---------------------------------------------------------------- floor items (ZC_ITEM_ENTRY 0x009d / 0x00a1) + auto pickup
@@ -5715,7 +5564,6 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    drawTargetMarker(W, H);
     drawWarpBeacons(W, H);
     drawGroundItems(W, H);
     drawEntities(W, H);
