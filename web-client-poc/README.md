@@ -633,8 +633,8 @@ web-client-poc/
   - `<key>` = weapon item/view id (เช่น `1116` Katana) หรือ generic key (`dagger`, `sword`, `2hsword`, `spear`, `2hspear`, `axe`, `2haxe`, `club`, `rod`, `candyrod`, `bow`) — ครอบคลุม 7 อาชีพ base × ชาย/หญิง
   - เลือก sprite: `viewId` → `itemId` → ชนิดอาวุธจาก `items.json` (`st`) → fallback ช่วง item id คลาสสิก (เช่น 1201 Knife → `dagger`)
 - **การแสดงผล (ตาม ACT layout ของ PC)**:
-  - ถืออาวุธตอนยืน/เดิน: ใช้ท่า **READYFIGHT = ACT 32..39** (ท่ายืนถืออาวุธจริง) แทน idle 0..7
-  - โจมตีปกติ: ใช้ **ATTACK2 = ACT 80..87** (9 เฟรม ท่าเหวี่ยงอาวุธจริง; ไฟล์อาวุธใน GRF มีเลเยอร์วาดเฉพาะ action 32..39 และ 80..87)
+  - **ระหว่างต่อสู้** (มีเป้ามอนที่ยังมีชีวิต): ใช้ท่า **READYFIGHT = ACT 32..39** (ท่ายืนถืออาวุธ) ระหว่างรอจังหวะโจมตี และ **ATTACK2 = ACT 80..87** (9 เฟรม ท่าเหวี่ยงอาวุธจริง) ขณะเล่นท่าโจมตี — ไฟล์อาวุธใน GRF มีเลเยอร์วาดเฉพาะ action 32..39 และ 80..87
+  - **จบการต่อสู้ / ไม่มีเป้า / กดเดินหรือกดเก็บ**: กลับเป็น **ท่ายืนปกติ ACT 0..7** (idle ธรรมดา ไม่ค้างท่าถืออาวุธ) — ถ้ามอนตาย ให้เล่นท่าโจมตีจังหวะสุดท้ายจนจบก่อนแล้วจึงกลับ idle; ถ้ากดเดิน/ยกเลิกการตี จะตัดท่าโจมตีทันที
   - weapon layer วาดด้วย anchor เดียวกับหัว: `layer.pos + (bodyFramePos − weaponFramePos)` และ sync เฟรมกับ body
   - ปิด procedural sword overlay เดิมเมื่อใช้ sprite อาวุธจริง (ยังคง overlay เกราะ/โล่/หมวกแบบ procedural ไว้); ถ้าโหลด sprite ไม่ได้จะ fallback เป็นของเดิม
   - ผู้เล่นคนอื่น: ใช้ฟิลด์ `weapon` จาก spawn packet (view/item id) + อัปเดตผ่าน `ZC_SPRITE_CHANGE 0x01d7 type=2` (แก้ enum เป็น 0=job, 1=hair, 2=weapon, 6=hair colour, 8=shield)

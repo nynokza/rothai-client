@@ -4129,11 +4129,13 @@
   function isMonsterEntity(e) {
     return !!e && e.objecttype === 5;
   }
-  function clearAttackState() {
+  function clearAttackState(keepAnim) {
     attackTargetAid = null;
     attackTargetSince = 0;
     attackChase = false;
     attackChaseNextAt = 0;
+    // keepAnim = target just died: let the last attack swing finish before returning to idle
+    if (!keepAnim) { playerAttackAnimT0 = 0; playerAttackAnimDur = 0; }
   }
   // S->C 0x0139 ZC_ATTACK_FAILURE_FOR_DISTANCE: the server refuses an attack because the target is out of
   // range (rAthena clif_movetoattack) and expects the CLIENT to walk toward the target, then attack again.
@@ -5646,6 +5648,8 @@
       const psdir = cameraSpriteDirFromWorldDir(player.dir, camera.yaw);
       const attacking = !player.moving && playerAttackAnimT0 > 0 && (now - playerAttackAnimT0) < playerAttackAnimDur;
       const hasWeapon = !!equipState.weapon;
+      const targetEnt = attackTargetAid != null ? entities.get(attackTargetAid) : null;
+      const inCombat = !!(targetEnt && isMonsterEntity(targetEnt));
       // PC ACT layout: 0..7 idle, 8..15 walk, 32..39 ready-fight (holds weapon), 40..47 attack1 (unarmed),
       // 64..71 die, 80..87 attack2 (real weapon swing — weapon sprite files only draw in 32..39 & 80..87)
       let desired;
@@ -5653,11 +5657,12 @@
       else if (player.moving) desired = 8 + psdir;
       else if (playerSitting) desired = 16 + psdir;
       else if (attacking) desired = (hasWeapon ? 80 : 40) + psdir;
-      else desired = (hasWeapon ? 32 : 0) + psdir;
+      else if (inCombat) desired = (hasWeapon ? 32 : 0) + psdir; // ready-fight only while a live target is engaged
+      else desired = psdir; // out of combat: normal standing idle (0..7)
       if (desired !== player.actionIndex) { player.actionIndex = desired; player.animTime = 0; }
     }
     updateEntities(dt);
-    if (attackTargetAid != null && !entities.has(attackTargetAid)) clearAttackState();
+    if (attackTargetAid != null && !entities.has(attackTargetAid)) clearAttackState(true);
     if (attackChase) updateAttackChase(now);
     botTick(now);
 
@@ -6322,7 +6327,7 @@
               if (entities.delete(v.gid)) roLog('unit vanish aid=' + v.gid + ' type=' + v.type);
               if (attackTargetAid != null && v.gid === attackTargetAid) {
                 const wasDead = v.type === 1;
-                clearAttackState();
+                clearAttackState(true); // let the final attack swing finish, then idle normally
                 if (wasDead) addChatMessage('มอนสเตอร์ถูกกำจัด!', 'sys');
                 updatePlayerHud();
               }
