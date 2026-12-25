@@ -5966,6 +5966,7 @@
     let creating = false;
     let createTimer = null;
     let charTcpError = false;
+    let gotListPacket = false;
 
     function clearCreateTimer() {
       if (createTimer) { clearTimeout(createTimer); createTimer = null; }
@@ -6005,10 +6006,21 @@
       showCharacterSelect(loginInfo, chars);
     }
 
+    function refreshCharSelectIfFinished() {
+      if (!finished || selecting || mapEntered) return;
+      const scr = document.getElementById('screen-charselect');
+      if (!scr || !scr.classList.contains('active')) return;
+      charSelectState = { loginInfo, chars, beginSelect, makeChar };
+      showCharacterSelect(loginInfo, chars);
+    }
+
     function scheduleFinish() {
       if (finished) return;
       if (quietTimer) clearTimeout(quietTimer);
-      quietTimer = setTimeout(finish, 700);
+      // Wait for the char-list packet before closing the batch window. On a high-latency link
+      // the list can arrive >700ms after CH_ENTER; finishing early would render an empty grid
+      // and the late characters would never be shown.
+      quietTimer = setTimeout(finish, gotListPacket ? 700 : 4000);
       roTimers.push(quietTimer);
     }
 
@@ -6655,17 +6667,22 @@
           }
           case 0x006b: {
             const d = ROProtocol.parseHCAcceptEnter(p.bytes);
+            gotListPacket = true;
             for (const c of d.chars) if (!seenGid.has(c.gid)) { seenGid.add(c.gid); chars.push(c); }
             roLog('HC_ACCEPT_ENTER ' + hex4(0x006b) + ' total=' + d.total + ' chars=' + d.chars.length);
+            refreshCharSelectIfFinished();
             break;
           }
           case 0x0b72: {
             const d = ROProtocol.parseHCCharInfoPerPage(p.bytes);
+            gotListPacket = true;
             for (const c of d.chars) if (!seenGid.has(c.gid)) { seenGid.add(c.gid); chars.push(c); }
+            refreshCharSelectIfFinished();
             break;
           }
           case 0x09a0: {
             const d = ROProtocol.parseHCCharlistNotify(p.bytes);
+            gotListPacket = true;
             roLog('HC_CHARLIST_NOTIFY ' + hex4(0x09a0) + ' total=' + d.total);
             break;
           }
