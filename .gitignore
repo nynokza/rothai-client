@@ -20,6 +20,7 @@
 /web-client-poc/*
 !/web-client-poc/index.html
 !/web-client-poc/register.php
+!/web-client-poc/router.php
 !/web-client-poc/README.md
 !/web-client-poc/start-server.bat
 !/web-client-poc/start-hidden.vbs
@@ -50,7 +51,15 @@ desktop.ini
 !/ws-gateway/package-lock.json
 !/ws-gateway/start-gateway.bat
 
+# --- HTTPS/WSS reverse proxy (Caddy config only; binary/data/logs stay local) ---
+!/tools/
+/tools/*
+!/tools/caddy/
+/tools/caddy/*
+!/tools/caddy/Caddyfile
+
 # --- secrets / credentials (never commit) ---
+/secrets/
 /.github-token
 /.env
 *.pem

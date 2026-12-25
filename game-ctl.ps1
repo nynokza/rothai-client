@@ -13,6 +13,8 @@ $GatewayDir  = Join-Path $Root 'ws-gateway'
 $LogDir      = Join-Path $Root 'logs'
 $Php         = Join-Path $Root 'Ragnarok\Server\bin\php\PHP-8.4.18\php.exe'
 $Node        = Join-Path $Root 'tools\nodejs\node.exe'
+$Caddy       = Join-Path $Root 'tools\caddy\caddy.exe'
+$CaddyFile   = Join-Path $Root 'tools\caddy\Caddyfile'
 $Laragon     = Join-Path $Root 'Ragnarok\Server\laragon.exe'
 $PublicHost  = '43.254.133.235'
 $WebPort     = 8095
@@ -35,7 +37,8 @@ $Services = @(
   [pscustomobject]@{ Key = 'char';    Label = 'rAthena char-server';  Port = 6121;        Exe = 'char-server.exe';  CmdMatch = '';           Kind = 'athena';  Bat = 'charserv.bat' },
   [pscustomobject]@{ Key = 'map';     Label = 'rAthena map-server';   Port = 5121;        Exe = 'map-server.exe';   CmdMatch = '';           Kind = 'athena';  Bat = 'mapserv.bat' },
   [pscustomobject]@{ Key = 'web';     Label = 'PHP web server';       Port = $WebPort;    Exe = 'php.exe';          CmdMatch = '8095';       Kind = 'web';     Bat = '' },
-  [pscustomobject]@{ Key = 'gateway'; Label = 'WebSocket gateway';    Port = $GatewayPort; Exe = 'node.exe';        CmdMatch = 'server\.js'; Kind = 'gateway'; Bat = '' }
+  [pscustomobject]@{ Key = 'gateway'; Label = 'WebSocket gateway';    Port = $GatewayPort; Exe = 'node.exe';        CmdMatch = 'server\.js'; Kind = 'gateway'; Bat = '' },
+  [pscustomobject]@{ Key = 'caddy';   Label = 'HTTPS/WSS proxy (Caddy)'; Port = 443;      Exe = 'caddy.exe';       CmdMatch = 'Caddyfile';  Kind = 'caddy';   Bat = '' }
 )
 
 function Write-Step([string]$Text) { Write-Host ("==> " + $Text) -ForegroundColor Cyan }
@@ -145,6 +148,7 @@ function Start-GameService($svc) {
     'athena'  { $exePath = Join-Path $Athena $svc.Bat }
     'web'     { $exePath = $Php }
     'gateway' { $exePath = $Node }
+    'caddy'   { $exePath = $Caddy }
   }
   if (-not (Test-Path $exePath)) {
     Write-Err ('ไม่พบไฟล์ที่ต้องใช้: ' + $exePath)
@@ -159,11 +163,19 @@ function Start-GameService($svc) {
         Start-Process -FilePath 'cmd.exe' -ArgumentList @('/c', $svc.Bat, 'off') -WorkingDirectory $Athena -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err | Out-Null
       }
       'web' {
-        Start-Process -FilePath $Php -ArgumentList @('-S', ('0.0.0.0:' + $WebPort), '-t', $Web) -WorkingDirectory $Web -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err | Out-Null
+        $router = Join-Path $Web 'router.php'
+        $webArgs = @('-S', ('0.0.0.0:' + $WebPort), '-t', $Web)
+        if (Test-Path $router) { $webArgs += $router }
+        # หมายเหตุ: PHP built-in server เขียน access log ลง stderr — ถ้า redirect stderr ลงไฟล์บน Windows จะทำให้แต่ละ request ช้า ~6 วินาที จึงส่งเข้า NUL
+        Start-Process -FilePath $Php -ArgumentList $webArgs -WorkingDirectory $Web -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError 'NUL' | Out-Null
       }
       'gateway' {
         $gwArgs = @('server.js', '--host', $GatewayTargetHost, '--bind', $GatewayBindHost)
         Start-Process -FilePath $Node -ArgumentList $gwArgs -WorkingDirectory $GatewayDir -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err | Out-Null
+      }
+      'caddy' {
+        $caddyArgs = @('run', '--config', $CaddyFile, '--adapter', 'caddyfile')
+        Start-Process -FilePath $Caddy -ArgumentList $caddyArgs -WorkingDirectory (Split-Path -Parent $Caddy) -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err | Out-Null
       }
     }
   } catch {
@@ -261,8 +273,9 @@ function Show-Status {
   }
   Write-Host ''
   Write-Host ('  เปิดเล่นในเครื่องนี้ : http://127.0.0.1:' + $WebPort + '/') -ForegroundColor Cyan
-  Write-Host ('  เปิดเล่นผ่านอินเทอร์เน็ต : http://' + $PublicHost + ':' + $WebPort + '/') -ForegroundColor Cyan
-  Write-Host ('  WebSocket gateway : ' + $GatewayBindHost + ':' + $GatewayPort + ' -> rAthena ' + $GatewayTargetHost + ' (6900/6121/5121)') -ForegroundColor DarkGray
+  Write-Host ('  เปิดเล่นผ่านอินเทอร์เน็ต (แนะนำ) : https://' + $PublicHost + '/') -ForegroundColor Cyan
+  Write-Host ('  เปิดเล่นผ่านอินเทอร์เน็ต (HTTP เดิม) : http://' + $PublicHost + ':' + $WebPort + '/') -ForegroundColor DarkGray
+  Write-Host ('  WebSocket : wss://' + $PublicHost + '/ws -> gateway ' + $GatewayBindHost + ':' + $GatewayPort + ' -> rAthena ' + $GatewayTargetHost + ' (6900/6121/5121)') -ForegroundColor DarkGray
   Write-Host ('  ไฟล์ log ของเซิร์ฟเวอร์ : ' + $LogDir) -ForegroundColor DarkGray
 }
 
@@ -284,6 +297,16 @@ function Test-WebAndGateway {
   } catch {
     Write-Warn ('ตรวจ gateway ไม่สำเร็จ: ' + $_.Exception.Message)
     $ok = $false
+  }
+  if (Test-Path $CaddyFile) {
+    try {
+      $s = Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 -Uri ('https://' + $PublicHost + '/')
+      if ($s.StatusCode -eq 200) { Write-Ok 'เว็บไซต์ผ่าน HTTPS ตอบสนองปกติ (https://' + $PublicHost + '/)' }
+      else { Write-Warn ('HTTPS ตอบ HTTP ' + $s.StatusCode); $ok = $false }
+    } catch {
+      Write-Warn ('ตรวจ HTTPS ไม่สำเร็จ: ' + $_.Exception.Message)
+      $ok = $false
+    }
   }
   return $ok
 }

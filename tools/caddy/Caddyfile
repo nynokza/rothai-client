@@ -1,0 +1,32 @@
+{
+	admin off
+	storage file_system C:/RO/tools/caddy/data
+}
+
+https://43.254.133.235 {
+	# Publicly-trusted short-lived IP certificate from Let's Encrypt (ACME profile "shortlived").
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			profile shortlived
+		}
+	}
+
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	@ws path /ws /ws/*
+	handle @ws {
+		reverse_proxy 127.0.0.1:8096
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8095
+	}
+}

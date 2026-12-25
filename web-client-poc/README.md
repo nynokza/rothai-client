@@ -10,6 +10,17 @@
 
 ยังไม่ต่อกับ rAthena — เป็น POC ฝั่ง client ล้วน (ขั้นต่อไปคือ WebSocket gateway + packet)
 
+## สถานะล่าสุด (ธ.ค. 2026)
+
+- **เล่นผ่านอินเทอร์เน็ต:** <https://43.254.133.235/> (HTTPS + `wss://43.254.133.235/ws` ผ่าน Caddy; HTTP เดิมที่ `http://43.254.133.235:8095/` ยังใช้ได้)
+- **สมัครสมาชิก:** <https://43.254.133.235/register.php> — มี CSRF token, honeypot, ตรวจเวลาส่งฟอร์ม, rate limit ต่อ IP (5 ครั้ง/10 นาที, 20 ครั้ง/ชั่วโมง) และบันทึกลง DB ด้วยบัญชี `ro_web` ที่มีสิทธิ์จำกัด
+- **แผนที่:** build ครบ **1,046 แผนที่ / 3,631 วาป** (GND/GAT/RSW/models ครบทุกแผนที่) — ดูรายงานล่าสุดที่ [`docs/missing-maps.md`](docs/missing-maps.md) (สร้างด้วย `node tools/report-map-coverage.js`) แผนที่ที่ map-server โหลดแต่ยังไม่มี asset มี 242 แผนที่ (แผนที่ทดสอบ/WoE/PvP/instance/quest เป็นหลัก) — ไฟล์รายงานเก่าในโฟลเดอร์นี้เป็นประวัติการพัฒนา
+- **Router:** `router.php` เป็น front router ของ PHP built-in server — ใส่ `?v=<mtime>` ให้ JS/CSS อัตโนมัติ, ส่ง no-store + security headers, บล็อก `docs/`, `tools/`, `reference/`, `README.md`, ไฟล์ `.bak*` และ JSON นอก `assets/`
+- **ฐานข้อมูล:** เว็บอ่านค่าจาก `api/db-config.php` → `C:\RO\secrets\ro-web-db.php` (บัญชี `ro_web`: `SELECT` บน `char`, `SELECT/INSERT` บน `login`; MariaDB bind `127.0.0.1`; rAthena ใช้บัญชี `rathena`)
+- **ควบคุมเซิร์ฟเวอร์:** `C:\RO\start-game.bat` / `stop-game.bat` / `restart-game.bat` / `status-game.bat` (ดู `C:\RO\README.md`)
+
+> หมายเหตุ: ตัวอย่าง path `D:\GAME\...` ในหัวข้อด้านล่างเป็นบันทึกจากเครื่องพัฒนาเดิม — บนเซิร์ฟเวอร์ปัจจุบันใช้ `C:\RO\...` แทน
+
 ## วิธีรัน
 
 1. เปิด WebSocket gateway (ขั้น B1) — ดับเบิลคลิก `D:\GAME\RO\ws-gateway\start-gateway.bat`
@@ -398,7 +409,7 @@
   - เมืองหลัก 11 เมือง: CDP สลับ `last_map` ของ `WebChar` → login → `เข้าเกม` → ผ่านทั้ง 11/11 (1.2–4.4 วิ), warps/entities ตรง — ภาพ `docs/ui-game-morocc.png`, `ui-game-geffen.png`, `ui-game-payon.png`, `ui-game-aldebaran.png`, `ui-game-yuno.png`, `ui-game-lighthalzen.png`, `ui-game-rachel.png`, `ui-game-veins.png`, `ui-game-comodo.png`, `ui-game-umbala.png`, `ui-game-niflheim.png`
   - field 61 แผนที่: 11 แผนที่แรกผ่านการ login/enter จริง (ein_fild03/05/06/07, gef_fild00/01/02/03/09/10/11) ส่วนที่เหลือทดสอบด้วย `__poc.testLoadMap(mapId, spawn?)` ในเซสชันเดียว (เพิ่ม debug hook ใน `__poc`) → ผ่านทั้งหมด; `mjolnir_06` ต้องส่ง spawn ชี้จุดเดินได้ (warp coords 265,32) เพราะกลางแมปไม่มีช่องเดินได้ → ผ่าน 0.3 วิ (ภาพ `docs/ui-game-mjolnir_06.png`)
   - หมายเหตุทดสอบ: การ login/logout ถี่ ๆ ~25 รอบติดต่อกันทำให้ rAthena login-server (PID 39564) ค้าง/ไม่ตอบสนอง → แก้โดย restart `login-server.exe` (Start-Process working dir `Emulator`) แล้ว login กลับมาปกติ; char/map server และผู้เล่นที่ออนไลน์อยู่ไม่ได้รับผลกระทบ
-- อัปเดตรายงาน `docs/missing-maps.txt` / `.md`: เหลือ **218 maps** (ชั้น d1 รอบใหม่ = 80 maps: ห้องในเมือง/ดันเจี้ยน/WoE/field ต่อ เช่น `geffen_in`, `gef_tower`, `alde_alche`, `aldeba_in`, `c_tower1`, `in_orcs01`, `in_sphinx1`, `hu_fild01/04`, `ein_fild01/04/08/10`, `iz_ac01`, `cmd_in01/02`, `beach_dun*`, `gefg_cas*`, `airplane*` ฯลฯ)
+- อัปเดตรายงาน `docs/missing-maps.txt` / `.md` (ณ ตอนนั้น): เหลือ **218 maps** (ชั้น d1 รอบใหม่ = 80 maps: ห้องในเมือง/ดันเจี้ยน/WoE/field ต่อ เช่น `geffen_in`, `gef_tower`, `alde_alche`, `aldeba_in`, `c_tower1`, `in_orcs01`, `in_sphinx1`, `hu_fild01/04`, `ein_fild01/04/08/10`, `iz_ac01`, `cmd_in01/02`, `beach_dun*`, `gefg_cas*`, `airplane*` ฯลฯ) — ดูตัวเลขล่าสุดใน [`docs/missing-maps.md`](docs/missing-maps.md) (1,046 built / 242 loaded-without-asset)
 
 ## Phase 7 (ต่อ 6) — เพิ่มแผนที่ d1 ทั้ง 14 แผนที่ (ปิดทางตันรอบ Prontera / Izlude / Lasagna)
 - ทำครบทั้ง 14 แผนที่ในลิสต์ `docs/missing-maps.txt` ระดับ d1 ด้วย pipeline เดิม (`lasa_prep.js` + `prepare-models.js` + `build-warps.js`; ถอดรหัส DES ได้ไฟล์ครบทุกแผนที่, ทุกแผนที่ **model missing=0, missingTex=0, ground textures ครบ**):
@@ -422,7 +433,7 @@
 - รวม asset ของ 14 แผนที่ ≈ 330 MB; `build-warps.js` เขียน warps ครบ **25 asset maps / 221 warps**
 - `js/main.js`: เพิ่มทั้ง 14 ชื่อใน loop `MAP_CONFIGS` + `MAP_PRETTY_NAMES` (Izlude Arena, Grademk, Izlude Academy 2F, Izlude, Izlude Inn, Lasagna, Sograt Desert 01, Prontera Castle, Prontera Church, Prontera Field 05/06/07, Prontera City, S Atelier)
 - ทดสอบ CDP ครบทั้ง 14 แผนที่ (สลับ `last_map` ของ `WebChar` ทีละแผนที่ผ่าน mysql → login `webtest` → `เข้าเกม` → รอ `mapReady` → logout; คืนค่า `izlude_b 128,155` ตอนจบ): **ผ่านทั้ง 14/14** (0.4–4.1 วิ), warps/entities ตรงกับ `warps.json` — ภาพ `docs/ui-game-izlude.png`, `ui-game-lasagna.png`, `ui-game-prt_cas.png`, `ui-game-prt_in.png`, `ui-game-moc_fild01.png`, `ui-game-prt_fild05.png`
-- อัปเดตรายงานแผนที่ขาด: `docs/missing-maps.txt` / `docs/missing-maps.md` (เหลือ **290 maps**; ชั้น d1 รอบใหม่ = 14 maps: `gef_fild02, iz_ac01, lasa_fild02, lighthalzen, mjolnir_09, moc_fild02, pay_fild04, prt_fild02, prt_fild04, prt_fild09, prt_gld, rachel, …`)
+- อัปเดตรายงานแผนที่ขาด (ณ ตอนนั้น): `docs/missing-maps.txt` / `docs/missing-maps.md` (เหลือ **290 maps**; ชั้น d1 รอบใหม่ = 14 maps: `gef_fild02, iz_ac01, lasa_fild02, lighthalzen, mjolnir_09, moc_fild02, pay_fild04, prt_fild02, prt_fild04, prt_fild09, prt_gld, rachel, …`) — ปัจจุบัน build ครบ 1,046 แผนที่ ดูรายงานล่าสุดใน [`docs/missing-maps.md`](docs/missing-maps.md)
 
 ## Phase 7 (ต่อ 5) — เพิ่มแผนที่ `prt_fild08` (Prontera Field 08) + ถอดรหัส DES ของไฟล์ใน GRF
 - อาการ: ตัวละคร (`TestGame`) อยู่ที่ `prt_fild08` → กดเข้าเกม/วาปจาก `prontera` (จุด `prt001` 156,22 → `prt_fild08` 170,375) → ขึ้น `โหลดแผนที่ไม่ได้: ยังไม่มี asset แผนที่ prt_fild08`

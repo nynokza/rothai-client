@@ -41,6 +41,8 @@
           for (const id of Object.keys(maps)) {
             const key = String(id).toLowerCase();
             MAP_CONFIGS[key] = mapConfigFor(key);
+            // index.json records whether an official minimap.bmp exists; skip the request for maps without one
+            MAP_CONFIGS[key].minimap = !(maps[id] && maps[id].minimap === false);
           }
           roLog('map manifest loaded: ' + Object.keys(MAP_CONFIGS).length + ' maps');
         } else {
@@ -1255,7 +1257,9 @@
     minimapImg = null;
     if (minimapNameEl) minimapNameEl.textContent = mapId;
     renderMinimap();
-    if (!base) { minimapImg = generateFallbackMinimap(); renderMinimap(); return; }
+    const lower = String(mapId || '').toLowerCase();
+    const mcfg = MAP_CONFIGS[lower] || MAP_CONFIGS[lower.split('@')[0]];
+    if (!base || (mcfg && mcfg.minimap === false)) { minimapImg = generateFallbackMinimap(); renderMinimap(); return; }
     const img = new Image();
     img.onload = () => { if (minimapMapId === mapId) { minimapImg = sanitizeMinimapImage(img); renderMinimap(); } };
     img.onerror = () => { if (minimapMapId === mapId) { minimapImg = generateFallbackMinimap(); renderMinimap(); } };

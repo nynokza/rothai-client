@@ -9,13 +9,15 @@
  *   GET /api/char-stats.php?aid=<account_id>
  *   -> { "ok": true, "stats": { "<char_id>": { "str": 1, "agi": 1, ... }, ... } }
  *
- * Local POC only: the PHP built-in server listens on 127.0.0.1. Connection settings can be
- * overridden with the RAG_DB_HOST / RAG_DB_PORT / RAG_DB_NAME / RAG_DB_USER / RAG_DB_PASS
- * environment variables.
+ * The endpoint runs on the public PHP server, so it uses the least-privilege
+ * read-only `ro_web` MariaDB account from C:\RO\secrets\ro-web-db.php (override
+ * with RO_WEB_DB_CONFIG or RO_DB_* / RAG_DB_* environment variables).
  */
+require_once __DIR__ . '/db-config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
 
 function fail($code, $message) {
     http_response_code($code);
@@ -28,12 +30,12 @@ if ($aid === '' || !ctype_digit($aid)) {
     fail(400, 'missing or invalid aid');
 }
 
-$host = getenv('RAG_DB_HOST') ?: '127.0.0.1';
-$port = getenv('RAG_DB_PORT') ?: '3310';
-$name = getenv('RAG_DB_NAME') ?: 'ragnarok';
-$user = getenv('RAG_DB_USER') ?: 'root';
-$pass = getenv('RAG_DB_PASS');
-if ($pass === false) $pass = '';
+$db = ro_web_db_config();
+$host = $db['host'];
+$port = $db['port'];
+$name = $db['name'];
+$user = $db['user'];
+$pass = $db['pass'];
 
 try {
     $pdo = new PDO(
@@ -47,6 +49,7 @@ try {
         ]
     );
 } catch (Exception $e) {
+    error_log('char-stats.php: database connection failed: ' . $e->getMessage());
     fail(503, 'database unavailable');
 }
 
