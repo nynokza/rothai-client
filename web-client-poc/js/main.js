@@ -159,6 +159,9 @@
   const warpRandomNoteEl = document.getElementById('warp-random-note');
   const warpCancelWalkBtn = document.getElementById('warp-cancel-walk-btn');
   const warpPickerCloseBtn = document.getElementById('warp-picker-close');
+  // mobile rotate-to-landscape notice elements
+  const rotateNoticeEl = document.getElementById('rotate-notice');
+  const rotateNoticeDismissBtn = document.getElementById('rotate-notice-dismiss');
   // camera / view-angle window elements
   const cameraWindowEl = document.getElementById('camera-window');
   const cameraModeBadgeEl = document.getElementById('camera-mode-badge');
@@ -7715,6 +7718,49 @@
     if (roPassEl) roPassEl.focus();
   }
 
+  // ---------------------------------------------------------------- mobile rotate-to-landscape notice
+  const ROTATE_NOTICE_KEY = 'ro-rotate-landscape-dismissed';
+  let rotateNoticeDismissed = false;
+  try { rotateNoticeDismissed = sessionStorage.getItem(ROTATE_NOTICE_KEY) === '1'; } catch (_) {}
+
+  function isMobilePortraitForNotice() {
+    let portrait = false;
+    try {
+      portrait = window.matchMedia ? window.matchMedia('(orientation: portrait)').matches : (window.innerHeight > window.innerWidth);
+    } catch (_) { portrait = window.innerHeight > window.innerWidth; }
+    if (!portrait) return false;
+    let coarse = false;
+    try { coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (_) {}
+    if (!coarse && (navigator.maxTouchPoints || 0) > 0) coarse = true;
+    return coarse || window.innerWidth <= 900;
+  }
+
+  function updateRotateNotice() {
+    if (!rotateNoticeEl) return;
+    const show = !rotateNoticeDismissed && isMobilePortraitForNotice();
+    rotateNoticeEl.classList.toggle('show', show);
+    rotateNoticeEl.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+
+  function dismissRotateNotice() {
+    rotateNoticeDismissed = true;
+    try { sessionStorage.setItem(ROTATE_NOTICE_KEY, '1'); } catch (_) {}
+    updateRotateNotice();
+  }
+
+  function initRotateNotice() {
+    if (rotateNoticeDismissBtn) rotateNoticeDismissBtn.addEventListener('click', dismissRotateNotice);
+    window.addEventListener('resize', updateRotateNotice);
+    window.addEventListener('orientationchange', updateRotateNotice);
+    try {
+      const mq = window.matchMedia && window.matchMedia('(orientation: portrait)');
+      if (mq && mq.addEventListener) mq.addEventListener('change', updateRotateNotice);
+      else if (mq && mq.addListener) mq.addListener(updateRotateNotice);
+      if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', updateRotateNotice);
+    } catch (_) {}
+    updateRotateNotice();
+  }
+
   function initROLogin() {
     initGameUI();
     initCharCreateUI();
@@ -7900,8 +7946,11 @@
       };
     },
     requestMove, findPathGAT, vecToDir, startROLogin, enterSelectedChar,
+    get rotateNotice() { return { visible: !!(rotateNoticeEl && rotateNoticeEl.classList.contains('show')), dismissed: rotateNoticeDismissed, mobilePortrait: isMobilePortraitForNotice() }; },
+    dismissRotateNotice, updateRotateNotice,
   };
 
   showScreen('login');
   initROLogin();
+  initRotateNotice();
 })();

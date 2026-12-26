@@ -723,6 +723,59 @@
   #bar { width:320px; height:6px; background:#242b36; border-radius:3px; overflow:hidden; }
   #bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,#3aa0ff,#7ee0ff); transition:width .15s; }
 
+  /* mobile portrait notice: suggest rotating the device to landscape */
+  #rotate-notice {
+    position:fixed; inset:0; z-index:1000; display:none; align-items:center; justify-content:center;
+    padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+    background:radial-gradient(520px 360px at 50% 34%, rgba(34,58,110,.55), transparent 70%), rgba(6,8,14,.94);
+    backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
+    touch-action:manipulation; overscroll-behavior:contain;
+  }
+  #rotate-notice.show { display:flex; }
+  .rotate-card {
+    width:360px; max-width:100%; padding:20px 18px 16px; border-radius:16px; text-align:center;
+    border:1px solid #8a7446; color:#f4ecd8;
+    background:linear-gradient(180deg, rgba(28,34,48,.98), rgba(12,14,20,.98));
+    box-shadow:0 20px 60px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .rotate-phone {
+    position:relative; width:40px; height:66px; margin:6px auto 16px;
+    border:2px solid #f3d99a; border-radius:9px;
+    background:linear-gradient(160deg,#1b2c52,#0a1222);
+    box-shadow:0 0 0 5px rgba(232,194,106,.10), 0 10px 26px rgba(0,0,0,.55);
+    animation:rotatePhoneHint 2.6s ease-in-out infinite;
+  }
+  .rotate-phone::before {
+    content:''; position:absolute; left:3px; right:3px; top:3px; bottom:8px; border-radius:5px;
+    background:linear-gradient(155deg,#3b82d6,#8fd1ff 58%,#e3f5ff); opacity:.92;
+  }
+  .rotate-phone::after {
+    content:''; position:absolute; left:50%; bottom:2.5px; width:10px; height:2px; margin-left:-5px;
+    border-radius:2px; background:#f3d99a; opacity:.8;
+  }
+  @keyframes rotatePhoneHint {
+    0%, 15% { transform:rotate(0deg); }
+    45%, 72% { transform:rotate(90deg); }
+    92%, 100% { transform:rotate(0deg); }
+  }
+  .rotate-title { font-size:20px; font-weight:800; color:#f6e4b4; margin-bottom:8px; letter-spacing:.2px; }
+  .rotate-desc { font-size:13.5px; line-height:1.6; color:#d3dae8; }
+  .rotate-desc b { color:#ffe2a0; font-weight:800; }
+  .rotate-hint {
+    margin-top:10px; padding:7px 10px; border-radius:8px; background:rgba(232,194,106,.08);
+    border:1px solid rgba(232,194,106,.22); font-size:11.5px; line-height:1.5; color:#bfc8d8;
+  }
+  .rotate-dismiss {
+    margin-top:14px; min-height:40px; padding:8px 16px; border-radius:8px; border:1px solid #7a6842;
+    cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; color:#dbe3f2;
+    background:linear-gradient(180deg, rgba(62,72,95,.9), rgba(28,33,46,.95));
+  }
+  .rotate-dismiss:hover { filter:brightness(1.15); border-color:#f2d58e; }
+  .rotate-dismiss:active { transform:translateY(1px); }
+  @media (prefers-reduced-motion: reduce) {
+    .rotate-phone { animation:none; transform:rotate(90deg); }
+  }
+
   /* ---------- LOGIN — RO-THAI (plain dark background, centered card) ---------- */
   #screen-login { overflow:hidden; font-family:Tahoma, "Segoe UI", sans-serif;
     background:
@@ -1593,6 +1646,17 @@
 <div id="loading">
   <div id="load-text">กำลังโหลดแผนที่…</div>
   <div id="bar"><i></i></div>
+</div>
+
+<!-- mobile portrait notice: ask to rotate the device to landscape -->
+<div id="rotate-notice" role="alertdialog" aria-modal="true" aria-labelledby="rotate-notice-title" aria-describedby="rotate-notice-desc" aria-hidden="true">
+  <div class="rotate-card">
+    <div class="rotate-phone" aria-hidden="true"></div>
+    <div id="rotate-notice-title" class="rotate-title">กรุณาหมุนอุปกรณ์เป็นแนวนอน</div>
+    <div id="rotate-notice-desc" class="rotate-desc">สำหรับเล่นเกม RO-THAI บนมือถือ แนะนำให้หมุนหน้าจอเป็น <b>แนวนอน (Landscape)</b> เพื่อให้ปุ่มและหน้าต่างเกมแสดงผลครบถ้วน</div>
+    <div class="rotate-hint">เมื่อหมุนหน้าจอเป็นแนวนอนแล้ว หน้าต่างนี้จะหายไปอัตโนมัติ</div>
+    <button type="button" id="rotate-notice-dismiss" class="rotate-dismiss">รับทราบ — เล่นต่อในแนวตั้ง</button>
+  </div>
 </div>
 
 <script src="js/reader.js"></script>
