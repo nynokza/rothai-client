@@ -156,6 +156,15 @@
   const warpNearestBtn = document.getElementById('warp-nearest-btn');
   const warpCancelWalkBtn = document.getElementById('warp-cancel-walk-btn');
   const warpPickerCloseBtn = document.getElementById('warp-picker-close');
+  // camera / view-angle window elements
+  const cameraWindowEl = document.getElementById('camera-window');
+  const cameraModeBadgeEl = document.getElementById('camera-mode-badge');
+  const cameraModeNoteEl = document.getElementById('camera-mode-note');
+  const cameraPresetGridEl = document.getElementById('camera-preset-grid');
+  const cameraZoomEl = document.getElementById('camera-zoom');
+  const cameraZoomValEl = document.getElementById('camera-zoom-val');
+  const cameraFreeToggleBtn = document.getElementById('camera-free-toggle');
+  const cameraResetBtn = document.getElementById('camera-reset-btn');
   const statusAtkEl = document.getElementById('status-atk');
   const statusDefEl = document.getElementById('status-def');
   const statusWeaponEl = document.getElementById('status-weapon');
@@ -1484,7 +1493,7 @@
 
   // ---------------------------------------------------------------- draggable UI windows (Basic Info / Map / Chat)
   const DRAG_POS_KEY = 'ro-poc-window-pos-v1';
-  const DRAGGABLE_WINDOW_IDS = ['minimap-window', 'status-window', 'stat-window', 'chat-box', 'hotbar', 'inv-window', 'skills-window', 'storage-window', 'shop-window', 'bot-window', 'warp-picker'];
+  const DRAGGABLE_WINDOW_IDS = ['minimap-window', 'status-window', 'stat-window', 'chat-box', 'hotbar', 'inv-window', 'skills-window', 'storage-window', 'shop-window', 'bot-window', 'warp-picker', 'camera-window'];
 
   function loadWindowPositions() {
     try { return JSON.parse(localStorage.getItem(DRAG_POS_KEY) || '{}') || {}; }
@@ -1627,7 +1636,7 @@
 
   // ---- Escape closes the topmost open modal window ----
   function closeTopmostWindow() {
-    const ids = ['warp-picker', 'bot-window', 'shop-window', 'storage-window', 'inv-window', 'skills-window', 'stat-window'];
+    const ids = ['camera-window', 'warp-picker', 'bot-window', 'shop-window', 'storage-window', 'inv-window', 'skills-window', 'stat-window'];
     let best = null, bestZ = -1;
     for (const id of ids) {
       const el = document.getElementById(id);
@@ -1639,6 +1648,7 @@
     }
     if (!best) return false;
     switch (best.id) {
+      case 'camera-window': closeCameraWindow(); break;
       case 'warp-picker': closeWarpPicker(); break;
       case 'bot-window': closeBotWindow(); break;
       case 'shop-window': closeShopWindow(); break;
@@ -1667,6 +1677,7 @@
     if (popup) popup.classList.add('hidden');
     if (fab) fab.classList.remove('open');
     closeWarpPicker();
+    closeCameraWindow();
     closeStorageWindow(false);
     cancelPendingSkill(true);
     hideDeathOverlay();
@@ -1743,7 +1754,7 @@
     { id: 'map', icon: '🗺️', label: 'Map', toggle: 'map' },
     { id: 'warp', icon: '🌀', label: 'Warp City', action: 'warp' },
     { id: 'cashshop', icon: '💰', label: 'Cash Shop' },
-    { id: 'camera', icon: '📷', label: 'Camera' },
+    { id: 'camera', icon: '📷', label: 'Camera', action: 'camera' },
     { id: 'rec', icon: '🎥', label: 'REC', cam: true },
     { id: 'chat', icon: '💬', label: 'Chat', toggle: 'chat' },
     { id: 'achievement', icon: '🏅', label: 'Achievement' },
@@ -1788,6 +1799,7 @@
     const skillPts = Math.max(0, (st && st.skillPoint) || 0);
     setMenuBadge('stats', statPts > 0 ? (statPts > 99 ? '99+' : String(statPts)) : '', '#2f9e4f');
     setMenuBadge('skills', skillPts > 0 ? (skillPts > 99 ? '99+' : String(skillPts)) : '', '#2f6fd0');
+    setMenuBadge('camera', cameraMode === 'free' ? '🔓' : '🔒', cameraMode === 'free' ? '#2f6fd0' : '#6b5a35');
     const fabBadge = document.getElementById('menu-fab-badge');
     if (fabBadge) {
       const show = unreadChat > 0 && !uiToggles.chat;
@@ -1818,6 +1830,9 @@
       } else if (item.action === 'warp') {
         btn.classList.add('on');
         btn.title = item.label + ': เลือกวาปไปเมืองหลัก ๆ ทุกเมือง (ไม่จำกัดเลเวล)';
+      } else if (item.action === 'camera') {
+        btn.classList.add('on');
+        btn.title = item.label + ': ปรับมุมกล้อง ล็อกมุม 5 แบบ / ปลดล็อคหมุนอิสระ';
       } else {
         btn.classList.add('locked');
         btn.title = item.label + ' — ยังไม่พร้อมใช้งานในเวอร์ชัน POC';
@@ -1836,6 +1851,12 @@
         e.stopPropagation();
         if (item.toggle) {
           setUiToggle(item.toggle, !uiToggles[item.toggle]);
+        } else if (item.action === 'camera') {
+          const popup = document.getElementById('menu-popup');
+          if (popup) popup.classList.add('hidden');
+          const fab = document.getElementById('menu-fab');
+          if (fab) fab.classList.remove('open');
+          openCameraWindow();
         } else if (item.action === 'warp') {
           const popup = document.getElementById('menu-popup');
           if (popup) popup.classList.add('hidden');
@@ -1987,6 +2008,7 @@
     bindClose('npc-dialog-x', () => npcDialogSendClose());
     bindClose('bot-title-close', () => closeBotWindow());
     bindClose('warp-title-close', () => closeWarpPicker());
+    bindClose('camera-title-close', () => closeCameraWindow());
   }
 
   function initGameUI() {
@@ -2004,6 +2026,7 @@
     initSkillsWindow();
     initShopWindow();
     initBotUI();
+    initCameraUI();
     buildHotbar();
     setMinimapZoom(minimapZoom);
     renderStatusWindow();
@@ -2639,10 +2662,13 @@
     resetGameUiLayout();
     showScreen('game');
     await nextFrame();
-    camera.yaw = Math.PI;
-    camera.pitch = 0.72;
-    camera.dist = 11.5;
     camera.fov = 50 * Math.PI / 180;
+    if (cameraMode === 'locked') {
+      const preset = CAMERA_PRESETS.find((p) => p.id === cameraPresetId) || CAMERA_PRESETS[0];
+      applyCameraPreset(preset.id);
+    } else {
+      updateCameraPanel();
+    }
     camera.target[0] = player.x;
     camera.target[1] = terrainHeightAt(player.x, player.y) + 1.2;
     camera.target[2] = player.y;
@@ -5584,6 +5610,111 @@
     requestAnimationFrame(frame);
   }
 
+  // --- camera angle presets / lock & free rotation ---
+  const CAMERA_PRESETS = [
+    { id: 'standard', label: 'มาตรฐาน', icon: '🎥', yaw: Math.PI, pitch: 0.72, dist: 11.5 },
+    { id: 'front', label: 'ด้านหน้า', icon: '⬇️', yaw: Math.PI, pitch: 0.5, dist: 11.5 },
+    { id: 'back', label: 'ด้านหลัง', icon: '⬆️', yaw: 0, pitch: 0.58, dist: 11.5 },
+    { id: 'left', label: 'ด้านซ้าย', icon: '⬅️', yaw: Math.PI / 2, pitch: 0.62, dist: 11.5 },
+    { id: 'right', label: 'ด้านขวา', icon: '➡️', yaw: -Math.PI / 2, pitch: 0.62, dist: 11.5 },
+  ];
+  const CAMERA_FREE_PITCH_MIN = 0.22;
+  const CAMERA_FREE_PITCH_MAX = 1.35;
+  let cameraMode = 'locked'; // 'locked' = preset angle (drag does not rotate) | 'free' = drag rotates freely
+  let cameraPresetId = 'standard';
+
+  function updateCameraPanel() {
+    const free = cameraMode === 'free';
+    if (cameraWindowEl) cameraWindowEl.classList.toggle('cam-free', free);
+    if (cameraModeBadgeEl) cameraModeBadgeEl.textContent = free ? '🔓 อิสระ' : '🔒 ล็อกมุม';
+    if (cameraModeNoteEl) {
+      cameraModeNoteEl.classList.toggle('free', free);
+      cameraModeNoteEl.textContent = free
+        ? 'โหมดอิสระ: ลากบนหน้าจอเกมเพื่อหมุนกล้องได้ทุกทิศ • ล้อเมาส์/สไลเดอร์เพื่อซูม'
+        : 'โหมดล็อกมุม: กล้องถูกล็อกไว้ที่มุมที่เลือก ลากหน้าจอจะไม่หมุนกล้อง';
+    }
+    if (cameraPresetGridEl) {
+      for (const b of cameraPresetGridEl.querySelectorAll('.cam-preset-btn')) {
+        b.classList.toggle('active', !free && b.dataset.preset === cameraPresetId);
+      }
+    }
+    if (cameraZoomEl) cameraZoomEl.value = String(Math.round((camera.dist || 11.5) * 2) / 2);
+    if (cameraZoomValEl) cameraZoomValEl.textContent = (camera.dist || 0).toFixed(1);
+    if (cameraFreeToggleBtn) {
+      cameraFreeToggleBtn.textContent = free ? '🔒 ล็อกมุมปัจจุบัน' : '🔓 ปลดล็อคหมุนอิสระ';
+      cameraFreeToggleBtn.classList.toggle('ghost', free);
+    }
+    updateMenuBadges();
+  }
+
+  function applyCameraPreset(id) {
+    const p = CAMERA_PRESETS.find((x) => x.id === id) || CAMERA_PRESETS[0];
+    camera.yaw = p.yaw;
+    camera.pitch = p.pitch;
+    camera.dist = p.dist;
+    cameraMode = 'locked';
+    cameraPresetId = p.id;
+    updateCameraPanel();
+  }
+
+  function setCameraFree(on) {
+    cameraMode = on ? 'free' : 'locked';
+    // When locking, keep the current angle (user may have rotated in free mode); it is just locked there.
+    cameraPresetId = null;
+    updateCameraPanel();
+  }
+
+  function openCameraWindow() {
+    if (!cameraWindowEl) return;
+    cameraWindowEl.classList.remove('ui-off');
+    bringWindowToFront(cameraWindowEl);
+    updateCameraPanel();
+  }
+
+  function closeCameraWindow() {
+    if (cameraWindowEl) cameraWindowEl.classList.add('ui-off');
+  }
+
+  function initCameraUI() {
+    if (!cameraWindowEl) return;
+    if (cameraPresetGridEl) {
+      cameraPresetGridEl.innerHTML = '';
+      for (const p of CAMERA_PRESETS) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cam-preset-btn';
+        b.dataset.preset = p.id;
+        const ic = document.createElement('span');
+        ic.className = 'cam-preset-ic';
+        ic.textContent = p.icon;
+        const lb = document.createElement('span');
+        lb.textContent = p.label;
+        b.appendChild(ic);
+        b.appendChild(lb);
+        b.title = 'ล็อกกล้องที่มุม ' + p.label;
+        b.addEventListener('click', (e) => { e.stopPropagation(); applyCameraPreset(p.id); });
+        cameraPresetGridEl.appendChild(b);
+      }
+    }
+    if (cameraFreeToggleBtn) {
+      cameraFreeToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setCameraFree(cameraMode !== 'free');
+      });
+    }
+    if (cameraResetBtn) {
+      cameraResetBtn.addEventListener('click', (e) => { e.stopPropagation(); applyCameraPreset('standard'); });
+    }
+    if (cameraZoomEl) {
+      cameraZoomEl.addEventListener('input', () => {
+        const v = parseFloat(cameraZoomEl.value);
+        if (Number.isFinite(v)) camera.dist = Math.min(CAMERA_DIST_MAX, Math.max(CAMERA_DIST_MIN, v));
+        updateCameraPanel();
+      });
+    }
+    updateCameraPanel();
+  }
+
   // --- controls ---
   let pointerDown = false, dragging = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
   canvas.addEventListener('pointerdown', e => {
@@ -5606,9 +5737,9 @@
       dragging = true;
       canvas.classList.add('dragging');
     }
-    if (dragging) {
+    if (dragging && cameraMode === 'free') {
       camera.yaw -= dx * 0.007;
-      camera.pitch = Math.min(1.35, Math.max(0.22, camera.pitch + dy * 0.005));
+      camera.pitch = Math.min(CAMERA_FREE_PITCH_MAX, Math.max(CAMERA_FREE_PITCH_MIN, camera.pitch + dy * 0.005));
     }
   });
   function endPointer(e) {
@@ -5664,6 +5795,7 @@
     const step = Math.max(-0.25, Math.min(0.25, e.deltaY * 0.001));
     const factor = Math.exp(step);
     camera.dist = Math.min(CAMERA_DIST_MAX, Math.max(CAMERA_DIST_MIN, camera.dist * factor));
+    updateCameraPanel();
   }, { passive: false });
   canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (pendingSkillUse != null) cancelPendingSkill(); });
   // --- B1: WebSocket gateway integration (mock handshake + binary echo test) ---
@@ -5891,8 +6023,7 @@
             (info.charServers.length
               ? info.charServers[0].ip + ':' + info.charServers[0].port + ' (' + info.charServers[0].name + ')'
               : '-'));
-          const cs = info.charServers && info.charServers.length ? info.charServers[0] : null;
-          roSetStatus('เข้าสู่ระบบสำเร็จ กำลังเชื่อมต่อเซิร์ฟเวอร์ตัวละคร' + (cs ? ' (' + cs.ip + ':' + cs.port + ')' : ''), 'connecting');
+          roSetStatus('เข้าสู่ระบบสำเร็จ กำลังเชื่อมต่อเซิร์ฟเวอร์ตัวละคร…', 'connecting');
           loginGw.close();
           roLoginGw = null;
           startCharPhase(info, username);
@@ -7389,6 +7520,10 @@
   function logout() {
     closeROConnections();
     mapReady = false;
+    cameraMode = 'locked';
+    cameraPresetId = 'standard';
+    applyCameraPreset('standard');
+    closeCameraWindow();
     player.path = [];
     player.moving = false;
     player.target = null;
@@ -7539,6 +7674,10 @@
     triggerHotkey, assignHotkey, useSkillFromUI, castSkillTargeted, castSkillGround,
     sendMoveItemToStorage, sendMoveItemFromStorage, closeStorageWindow, renderStorageWindow, renderSkillsWindow,
     get uiToggles() { return uiToggles; }, setUiToggle,
+    applyCameraPreset, setCameraFree, openCameraWindow, closeCameraWindow,
+    get cameraMode() { return cameraMode; },
+    get cameraPresetId() { return cameraPresetId; },
+    get cameraPresets() { return CAMERA_PRESETS.map((p) => ({ ...p })); },
     addChatMessage, sendChat, applyStatChange, upsertEntityFromSpawn, onEntityMove, onEntityStop,
     increaseStat, sendSkillUp, onStatusUpAck, onStatusCostChange, renderBaseStats, onCoupleStatus,
     async debugCharacterSheet(sex, style, color, job, action, frames, scale, weaponItemId) {
