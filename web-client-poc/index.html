@@ -781,6 +781,10 @@
   #warp-picker.ui-off { display:none !important; }
   .warp-body { padding:10px 12px; display:flex; flex-direction:column; gap:9px; min-height:0; overflow:hidden; }
   .warp-search-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .warp-random-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .warp-random-row .bot-btn { flex:1 1 230px; height:36px; }
+  #warp-random-map-btn { border-color:#6fa88a; background:linear-gradient(180deg,#2c5644,#152b23); color:#e7fff3; }
+  #warp-random-monster-btn { border-color:#bd8c58; background:linear-gradient(180deg,#5a3b20,#2b1b0e); color:#ffe9c8; }
   .warp-search { flex:1 1 260px; height:34px; width:auto; border-radius:5px; border:1px solid #6b7892; background:#0e131e; color:#fff; font-size:13px; padding:0 9px; }
   .warp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:7px; overflow:auto; padding:3px; max-height:48vh; }
   .warp-city-btn { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:52px; padding:7px 9px; border-radius:6px; border:1px solid #5e7196; background:linear-gradient(180deg,rgba(49,78,120,.85),rgba(21,34,56,.9)); color:#eaf3ff; cursor:pointer; text-align:left; font-family:inherit; }
@@ -1508,16 +1512,21 @@
     </div>
   </div>
 
-  <!-- city warp picker (all main cities, no level restriction) -->
+  <!-- warp picker (cities, custom map, random warp in current map, random monster warp) -->
   <div id="warp-picker" class="ro-window ui-off">
     <div class="ro-title ro-drag-handle">
       <span>🌀 เลือกเมือง / วาป</span>
       <span class="ro-title-actions">
-        <span class="ro-title-badge">ทุกเมือง • ไม่จำกัดเลเวล</span>
+        <span class="ro-title-badge">ทุกเมือง • สุ่มในแมพ • มอน +5~+10 Lv</span>
         <button type="button" id="warp-title-close" class="ro-close-btn" title="ปิดหน้าต่างวาป" aria-label="ปิดหน้าต่างวาป">✕</button>
       </span>
     </div>
     <div class="warp-body">
+      <div class="warp-random-row">
+        <button type="button" id="warp-random-map-btn" class="bot-btn" title="สุ่มวาปไปช่องเดินได้ในแมพปัจจุบัน">🧭 สุ่มวาปในแมพนี้</button>
+        <button type="button" id="warp-random-monster-btn" class="bot-btn" title="สุ่มวาปไปหามอนสเตอร์ที่เลเวลมากกว่าตัวละคร 5-10 เลเวล">⚔️ สุ่มวาปหามอนสเตอร์ (+5~+10 Lv)</button>
+      </div>
+      <div id="warp-random-note" class="warp-note">เลเวลตัวละคร: - • มอนเป้าหมาย: Lv.+5 ถึง +10 (ถ้าไม่มีจะใช้ +1 ถึง +10)</div>
       <div class="warp-search-row">
         <input id="warp-search" class="warp-search" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="ค้นหาเมือง หรือพิมพ์ชื่อแมพ เช่น prontera" aria-label="ค้นหาเมืองหรือแมพ">
         <button type="button" id="warp-nearest-btn" class="bot-btn ghost">วาปใกล้สุด</button>
